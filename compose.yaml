@@ -1,0 +1,17 @@
+services:
+  video:
+    build: .
+    restart: unless-stopped
+    user: "${APP_UID:?}:${APP_GID:?}"
+    ports:
+      - "127.0.0.1:18770:18770"
+    environment:
+      ACCESS_CODE: "${ACCESS_CODE:?}"
+      HOSTS: "${HOSTS:-localhost}"
+    volumes:
+      - "${VIDEO_DIR:?}:/media:ro"
+      - "./data:/data"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

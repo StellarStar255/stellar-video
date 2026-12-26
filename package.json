@@ -1,0 +1,20 @@
+{
+  "name": "stellar-video",
+  "version": "1.0.0",
+  "description": "Self-hosted video player for private media folders.",
+  "scripts": {
+    "test": "python3 -m unittest test_server test_rename",
+    "build": "esbuild ui.js --bundle --minify --outfile=static/app.js --define:__VUE_OPTIONS_API__=true --define:__VUE_PROD_DEVTOOLS__=false --define:__VUE_PROD_HYDRATION_MISMATCH_DETAILS__=false"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "artplayer": "^5.4.0",
+    "esbuild": "^0.28.2",
+    "hls.js": "^1.7.5",
+    "idb-keyval": "^6.3.0",
+    "lucide-vue-next": "^1.0.0",
+    "vue": "^3.5.48"
+  },
+  "private": true
+}

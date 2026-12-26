@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!server.py
+!requirements.txt
+!package*.json
+!ui.js
+!view.txt
+!static/
+static/*
+!static/index.html
+!static/style.css
+!tracks.js
+!sound.js
+!renames.py
+!rename-ui.js
+!subtitles.py
+!static/THIRD-PARTY-NOTICES.txt

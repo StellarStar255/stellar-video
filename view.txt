@@ -1,0 +1,96 @@
+
+<form v-if="login" @submit.prevent="unlock"><div class="brand"><i><Play fill="currentColor"/></i>Stellar Video</div>
+<h2>连接私人视频库</h2><input v-model.trim="code" placeholder="播放器访问码" type="password" autocomplete="current-password" required><button class="primary">进入视频库</button><p>{{error}}</p></form>
+<template v-else>
+<header><button class="brand" @click="browse('')"><i><Play fill="currentColor"/></i>Stellar Video</button>
+<nav><button v-for="(label,k) in tabs" :class="{active:mode===k}" @click="browse('',k)"><component :is="icons[k]"/>{{label}}</button></nav>
+<label class="search"><Search/><input type="search" v-model="q" placeholder="筛选当前列表" /></label></header>
+<main>
+<div class="toolbar"><div class="crumb"><button v-if="dir" @click="browse(up)" title="上一级"><ArrowLeft/></button>
+<button @click="browse('',mode)">{{tabs[mode]}}</button>
+<template v-for="(part,i) in parts"><ChevronRight/><button @click="browse(parts.slice(0,i+1).join('/'))">{{part}}</button></template></div>
+<button class="undo" v-if="writable&&undo" :title="'撤销改名，恢复为 '+undo.old" :disabled="saving" @click="revert">↶ 撤销改名</button>
+<select v-model="order" v-if="!mode"><option value="asc">名称升序</option><option value="desc">名称降序</option><option value="size">文件大小</option></select>
+<button @click="compact=!compact" title="切换视图"><Grid2x2 v-if="compact"/><List v-else/></button></div>
+<p v-if="error" class="error">{{error}} <button @click="browse(dir,mode)">重试</button></p>
+<div v-if="busy" class="empty">正在读取目录…</div>
+<template v-else>
+<section v-if="folders.length"><h3>文件夹 <small>{{folders.length}}</small></h3><div class="folders">
+<button v-for="f in folders" @click="browse(f.path)" :title="f.name"><Folder fill="currentColor"/><b>{{f.name}}</b><ChevronRight/></button></div></section>
+<section v-if="files.length"><h3>视频 <small>{{files.length}}</small></h3>
+<div class="grid" :class="{compact}"><article v-for="f in files" :key="f.path" :class="{editing:editor===f}" @contextmenu="showMenu(f,$event)" @keydown.f2.prevent="edit(f)">
+<button class="card" :disabled="!!editor||saving" @click="play(f)" @mouseenter="!editor&&hover(f)" @mouseleave="hover()" :title="f.path">
+<div class="cover"><Film/><img loading="lazy" :src="cover(f)" @error="fallback" @load="$event.target.style.visibility='visible'">
+<span>{{f.duration?clock(f.duration):f.name.split('.').pop().toUpperCase()}}</span>
+<div v-if="f.pos" class="bar" :style="{width:(100*f.pos/f.duration)+'%'}"></div></div>
+<div class="caption"><b>{{f.name}}</b><small>{{f.pos?'续播 '+clock(f.pos)+' · ':''}}{{mode?parent(f.path):size(f.size)}}</small></div></button>
+<button class="star" :class="{gold:f.star}" @click="favorite(f)" title="收藏"><Star :fill="f.star?'currentColor':'none'"/></button>
+<div v-if="editor===f" class="editname" @click.stop @keydown.esc.stop.prevent="cancel">
+<label>重命名视频</label>
+<div class="nameinput"><input :ref="input" v-model="draft" :disabled="saving" aria-label="文件名" @keydown.enter.prevent="!$event.isComposing&&submit()"><small>{{ext}}</small></div>
+<button class="tidy" :disabled="saving||draft===proposal" @click="draft=proposal;issue=''">✧ 智能整理</button>
+<div class="filehint">{{draft.trim()}}{{ext}}</div>
+<p v-if="issue" role="alert">{{issue}}</p>
+<div class="renamebuttons"><button :disabled="saving" @click="cancel">取消</button><button class="accept" :disabled="saving||!draft.trim()||draft.trim()+ext===f.name" @click="submit">预览改名</button></div>
+</div>
+<template v-else>
+<button v-if="writable" class="more" title="更多操作" aria-label="更多操作" @click="showMenu(f,$event)">⋯</button>
+<div class="filemenu" v-if="menu===f.path"><button @click="edit(f)">重命名 <small>F2</small></button></div>
+</template>
+</article></div></section>
+<div v-if="!filtered.length&&!error" class="empty"><FolderOpen/>{{q?'没有匹配结果':mode?'这里还没有视频':'此目录没有可见文件夹或视频'}}</div>
+</template></main><dialog ref="dialog" class="review" @cancel.prevent="back">
+<h3>确认重命名</h3>
+<div v-for="([before,after],i) in review?.files" class="changes">
+<small>{{i?'同步修改外挂字幕':'视频文件'}}</small>
+<div>{{before}}</div><strong>→ {{after}}</strong></div>
+<p v-if="issue" role="alert">{{issue}}</p>
+<div class="renamebuttons"><button :disabled="saving" @click="back">返回编辑</button><button class="accept" :disabled="saving" @click="submit">确认改名</button></div>
+</dialog>
+<div class="renamebar" v-if="message&&!current" role="status"><b>{{message}}</b><button v-if="undo" :disabled="saving" @click="revert">撤销</button><button @click="message=''">✕</button></div>
+
+<div class="watch" v-if="current">
+<div class="title"><button @click="close" title="返回"><ArrowLeft/>返回</button><b>{{current.name}}</b>
+<button class="copylink" :disabled="!shareUrl" @click="copyLink" :title="copied?'已复制':'复制影片链接'" :aria-label="copied?'已复制':'复制影片链接'"><Link2/><span>{{copied?'已复制':'复制链接'}}</span></button>
+<button :class="{gold:current.star}" @click="favorite(current)" title="收藏"><Star :fill="current.star?'currentColor':'none'"/></button>
+<button @click="side=!side"><ListVideo/>选集</button></div>
+<div class="stage"><div class="screen"><div id="player" @dragover.prevent @drop.prevent.stop="localFile"></div>
+<div class="tools"><button @click="step(-1)" :disabled="index<=0"><SkipBack/>上一个</button>
+<button @click="step(1)" :disabled="index>=queue.length-1"><SkipForward/>下一个</button>
+<select :value="compat?'hls':'raw'" @change="changeMode"><option value="raw">原画直放</option><option value="hls">兼容转码</option></select>
+<button class="picker" @click="panel=!panel">音轨与字幕 <small v-if="sounds.length>1">{{audio+1}} / {{sounds.length}}</small></button>
+<teleport v-if="target" :to="target">
+<div class="dual" :style="{fontSize:font+'px'}"><div>{{lines[0]}}</div><div>{{lines[1]}}</div></div>
+<button v-if="!panel" class="quick" @click.stop="panel=!panel" @dblclick.stop>音轨与字幕</button>
+<div v-if="panel" class="pickbox" @click.stop @dblclick.stop @pointerdown.stop @keydown.stop @wheel.stop>
+<div class="pickhead">音轨与字幕<button @click="panel=false" aria-label="关闭面板">✕</button></div>
+<label>音轨<select aria-label="音轨" :value="audio" @change="changeAudio" :disabled="switching||sounds.length<2">
+<option v-if="!sounds.length" :value="0">未检测到音轨</option>
+<option v-for="a in sounds" :value="a.index">{{a.label}}</option></select></label>
+<label>主字幕<select aria-label="主字幕" v-model="main" @change="save"><option value="">关闭主字幕</option><option v-for="s in subs" :value="s.id" :disabled="s.disabled">{{s.label}}</option></select></label>
+<label>副字幕<select aria-label="副字幕" v-model="second" @change="save"><option value="">关闭副字幕</option><option v-for="s in subs" :value="s.id" :disabled="s.disabled||s.id===main">{{s.label}}</option></select></label>
+<div class="adjust">
+<select aria-label="字幕大小" v-model="font" @change="save"><option v-for="n in [16,20,24,30,36,42]" :value="n">字号 {{n}}</option></select>
+<label>延迟 <input aria-label="字幕延迟" type="number" v-model.number="delay" step="0.1" min="-120" max="120" @change="save"> 秒</label></div>
+<div class="subactions"><label class="import">＋ 加载本地字幕<input type="file" accept=".srt,.vtt,.ass" multiple @change="localFile" hidden></label>
+<button @click="finder=!finder" :aria-expanded="finder">在线找字幕</button></div>
+<small>可拖入 SRT / ASS / VTT，默认仅保存在此浏览器。</small>
+<button class="subsave" v-for="item in selectedLocal" :disabled="busy" @click="shareSub(item)">保存{{main===item.id?'主':'副'}}字幕到 NAS</button>
+<small role="status">{{switching?'正在准备音轨…':warning || (busy?'正在处理…':feedback)}}</small>
+<div v-if="finder" class="subsearch">
+<input type="text" aria-label="字幕搜索片名" maxlength="160" placeholder="片名 年份 或 S01E02" v-model="subQuery" @input="hits=[]" :disabled="busy" @keydown.enter.prevent="online && subQuery.trim() && searchSubs()">
+<div v-if="online" class="subactions">
+<select v-model="subLang" aria-label="搜索语言" :disabled="busy" @change="hits=[]"><option value="zh-cn,zh-tw,en">中文优先</option><option value="zh-cn">简体中文</option><option value="zh-tw">繁体中文</option><option value="en">英语</option></select>
+<button :disabled="busy||!subQuery.trim()" @click="searchSubs">搜索字幕</button></div>
+<small>{{online?'点击搜索才向 OpenSubtitles 发送片名、年份、季集和语言。点结果加载。':'NAS 未配置 OpenSubtitles 密钥。可用网页搜索，下载解压后拖入视频。'}}</small>
+<a v-if="subQuery.trim()" target="_blank" rel="noopener noreferrer" :href="'https://www.bing.com/search?q='+encodeURIComponent('site:opensubtitles.org '+subQuery.trim()+' 中文字幕')">用 Bing 搜索 OpenSubtitles ↗</a>
+<button class="subhit" v-for="hit in hits" :disabled="busy" @click="getSub(hit)">{{subLanguage(hit.lang)}} · {{hit.label}}<small>{{hit.year||''}} {{hit.auto?'机翻 · ':''}}{{hit.downloads}} 次下载</small></button>
+</div>
+
+</div>
+</teleport>
+</div><p v-if="notice">{{notice}}</p></div>
+<aside v-if="side"><div>播放列表 · {{queue.length}} <label><input type="checkbox" v-model="auto"> 连播</label></div>
+<button v-for="(f,i) in queue" :class="{active:f===current}" @click="play(f)" :title="f.name"><small>{{i+1}}</small><b>{{f.name}}</b></button></aside></div>
+</div>
+</template>

@@ -1,0 +1,37 @@
+# Machine-specific configuration and credentials
+.env*
+!.env.example
+settings
+*.key
+*.pem
+*.command
+.local/
+.images/
+*.sock
+*.pid
+*.log
+
+# Library state and media
+data/
+media/
+*.sqlite*
+*.db*
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.srt
+*.ass
+*.vtt
+
+# Build and development files
+node_modules/
+/static/app.js*
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
