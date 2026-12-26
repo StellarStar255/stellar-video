@@ -2,7 +2,7 @@ FROM node:22-slim AS build
 WORKDIR /build
 COPY package*.json ./
 RUN npm ci
-COPY ui.js rename-ui.js tracks.js sound.js view.txt ./
+COPY ui.js rename-ui.js tracks.js sound.js sync.mjs view.txt ./
 RUN npm run build
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates ffmpeg && rm -rf /var/lib/apt/lists/*

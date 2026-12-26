@@ -1,4 +1,5 @@
 import Hls from "hls.js";
+import { alignedRate } from "./sync.mjs";
 
 // The existing video stays the clock, including while its source is HLS.
 // Route its original sound through a gain node so the player's mute button
@@ -126,10 +127,13 @@ export function soundRouter(video, playlist, original, onFailure) {
   }
   function sync() {
     if (destroyed) return;
-    const item = requested || active;
-    if (!item) return;
+    // Keep the audible track following seeks while a replacement buffers.
+    if (active) align(active);
+    if (requested) align(requested);
+  }
+  function align(item) {
     const el = item.el;
-    if (requested && performance.now() > item.deadline) {
+    if (item === requested && performance.now() > item.deadline) {
       fail();
       return;
     }
@@ -145,15 +149,22 @@ export function soundRouter(video, playlist, original, onFailure) {
       return;
     const diff = el.currentTime - video.currentTime;
     const rate = video.playbackRate;
-    if (Math.abs(diff) > (video.paused ? 0.015 : 0.1 * Math.max(1, rate))) {
-      el.currentTime = video.currentTime;
+    // Use a seek for discontinuities only. Repeated seeks on slow sources
+    // can keep invalidating a pending decode before it ever starts.
+    const drift = Math.abs(diff);
+    if (drift > (video.paused ? 0.008 : 0.075 * Math.max(1, rate))) {
+      const now = performance.now();
+      if (!video.paused && now - item.lastSeek < 200 &&
+          Math.abs(video.currentTime - item.target) < 0.5 * Math.max(1, rate)) return;
+      item.lastSeek = now;
+      item.target = video.currentTime;
+      // Give the audio decoder a short head start after discontinuities.
+      const lead = video.paused || video.ended ? 0 : rate * 0.024;
+      el.currentTime = Math.min(item.target + lead, el.duration || Infinity);
       return;
     }
-    const desired =
-      Math.abs(diff) > 0.035
-        ? Math.max(0.25, Math.min(4, rate - diff * 0.45))
-        : rate;
-    if (Math.abs(el.playbackRate - desired) > 0.004) el.playbackRate = desired;
+    const desired = alignedRate(rate, diff, el.playbackRate);
+    if (el.playbackRate !== desired) el.playbackRate = desired;
     if (!video.paused && !video.ended && el.paused && !item.starting) {
       item.starting = true;
       el.play()
@@ -168,7 +179,7 @@ export function soundRouter(video, playlist, original, onFailure) {
       return;
     }
     if (
-      requested &&
+      item === requested &&
       el.readyState >= 2 &&
       (video.paused || (!el.paused && el.readyState >= 3))
     ) {
@@ -204,6 +215,7 @@ export function soundRouter(video, playlist, original, onFailure) {
     });
   }
   listen("volumechange", volume);
+  listen("play", sync);
   listen("waiting", () => {
     stalled = true;
     sync();
@@ -218,7 +230,7 @@ export function soundRouter(video, playlist, original, onFailure) {
   });
   for (const event of ["pause", "seeking", "ended", "ratechange"])
     listen(event, sync);
-  const timer = setInterval(sync, 65);
+  const timer = setInterval(sync, 40);
   return {
     select,
     prefetch,
