@@ -35,3 +35,10 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+
+# Local Xcode state
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.mobileprovision
+*.xcuserdatad

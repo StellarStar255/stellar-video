@@ -1,0 +1,634 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		037AC6D70FE6EF1FD7CF2465 /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E7BEA5AB7F0D561EE03363 /* Captions.swift */; };
+		2109B4EF4796B1C48C240EC5 /* PlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3784CD22DAA0F20BD4D95787 /* PlaybackTests.swift */; };
+		234CB86180048B5125205FCB /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98914BA90EEE835231937717 /* Library.swift */; };
+		2E1310EF0D9CB70511845721 /* Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9195888608033269FAC65D6D /* Playback.swift */; };
+		4AC78F7F589DEA0F325FACD5 /* LibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F51700C44D793522147BC3AD /* LibraryTests.swift */; };
+		6017A33C4FE998C37FDDEC9E /* StellarVideoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57FDD9B3215DAE622878B863 /* StellarVideoApp.swift */; };
+		62F58245916A91BA978FBA61 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1207BEC540C242F714E46835 /* Assets.xcassets */; };
+		69BB46904D9D5F39E467F40C /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C03A64747C295B70DDCD6C94 /* PlayerModel.swift */; };
+		6EE4A45C1F81B2CAAF7C8FCE /* StellarVideoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57FDD9B3215DAE622878B863 /* StellarVideoApp.swift */; };
+		7DA1341765798089BCACB6BB /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C03A64747C295B70DDCD6C94 /* PlayerModel.swift */; };
+		80AE3B02A6697970935831E8 /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E7BEA5AB7F0D561EE03363 /* Captions.swift */; };
+		82165C85EBC4D4B3E285FE91 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98914BA90EEE835231937717 /* Library.swift */; };
+		D3BB575051A87B70CE54D669 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1207BEC540C242F714E46835 /* Assets.xcassets */; };
+		DB22808315AA30B19934E0C6 /* Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9195888608033269FAC65D6D /* Playback.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3B87D3BE430B6A86BB542C68 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D4CC5C1F3E3E0EE12803CF41 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA8BBA588FE6CB5665CF3707;
+			remoteInfo = Desktop;
+		};
+		8455CE2E8830DC4AC24E0517 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D4CC5C1F3E3E0EE12803CF41 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5DE3126748A98A1DF1C9D32A;
+			remoteInfo = Mobile;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		1207BEC540C242F714E46835 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		23E7BEA5AB7F0D561EE03363 /* Captions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Captions.swift; sourceTree = "<group>"; };
+		3784CD22DAA0F20BD4D95787 /* PlaybackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackTests.swift; sourceTree = "<group>"; };
+		382B6D3AAB500488EF8D81C3 /* StellarVideo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = StellarVideo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		39E080373F6C654BF0540316 /* MobileUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MobileUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		57FDD9B3215DAE622878B863 /* StellarVideoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StellarVideoApp.swift; sourceTree = "<group>"; };
+		6A6E821484EC76ABAC53353E /* StellarVideo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StellarVideo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9195888608033269FAC65D6D /* Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback.swift; sourceTree = "<group>"; };
+		98914BA90EEE835231937717 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		BE193BFE9F58C2A03590CFC6 /* DesktopTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DesktopTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C03A64747C295B70DDCD6C94 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
+		F51700C44D793522147BC3AD /* LibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		6646AF880FD92CF99C98815C /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				F51700C44D793522147BC3AD /* LibraryTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		7FC5F3C454D1893419788361 /* StellarVideo */ = {
+			isa = PBXGroup;
+			children = (
+				1207BEC540C242F714E46835 /* Assets.xcassets */,
+				23E7BEA5AB7F0D561EE03363 /* Captions.swift */,
+				98914BA90EEE835231937717 /* Library.swift */,
+				9195888608033269FAC65D6D /* Playback.swift */,
+				C03A64747C295B70DDCD6C94 /* PlayerModel.swift */,
+				57FDD9B3215DAE622878B863 /* StellarVideoApp.swift */,
+			);
+			path = StellarVideo;
+			sourceTree = "<group>";
+		};
+		973249400336FBF40C0ED1FD /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				3784CD22DAA0F20BD4D95787 /* PlaybackTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		AA3B444AFAB78AA97AC8456B = {
+			isa = PBXGroup;
+			children = (
+				7FC5F3C454D1893419788361 /* StellarVideo */,
+				6646AF880FD92CF99C98815C /* Tests */,
+				973249400336FBF40C0ED1FD /* UITests */,
+				F2B38E533B609EF66E876A33 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F2B38E533B609EF66E876A33 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BE193BFE9F58C2A03590CFC6 /* DesktopTests.xctest */,
+				39E080373F6C654BF0540316 /* MobileUITests.xctest */,
+				6A6E821484EC76ABAC53353E /* StellarVideo.app */,
+				382B6D3AAB500488EF8D81C3 /* StellarVideo.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5DE3126748A98A1DF1C9D32A /* Mobile */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B8D34F807DA2272813ED03DF /* Build configuration list for PBXNativeTarget "Mobile" */;
+			buildPhases = (
+				786C60B85EFB1BC32582D279 /* Sources */,
+				F7D4705BA6AD0060E346A730 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Mobile;
+			packageProductDependencies = (
+			);
+			productName = Mobile;
+			productReference = 382B6D3AAB500488EF8D81C3 /* StellarVideo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		92C4813074E180E781ECC161 /* DesktopTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 731ED10B9CA46C3416AE04D0 /* Build configuration list for PBXNativeTarget "DesktopTests" */;
+			buildPhases = (
+				E1F1CE8A852121F85D752345 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3C38CB8053893A4D0595D175 /* PBXTargetDependency */,
+			);
+			name = DesktopTests;
+			packageProductDependencies = (
+			);
+			productName = DesktopTests;
+			productReference = BE193BFE9F58C2A03590CFC6 /* DesktopTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		CA8BBA588FE6CB5665CF3707 /* Desktop */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F5374B20557EAEBF6D54313 /* Build configuration list for PBXNativeTarget "Desktop" */;
+			buildPhases = (
+				1831BF1849EB9DB8B14E753A /* Sources */,
+				CA2A457E3F54586376F3F011 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Desktop;
+			packageProductDependencies = (
+			);
+			productName = Desktop;
+			productReference = 6A6E821484EC76ABAC53353E /* StellarVideo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F99CF95C6F4A8A918C73E992 /* MobileUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F86E4FBF5995A76D2DD9FFF3 /* Build configuration list for PBXNativeTarget "MobileUITests" */;
+			buildPhases = (
+				5B7AC0008BC0C4F7B5F59F72 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				EF119239FDCAB903E3A4F298 /* PBXTargetDependency */,
+			);
+			name = MobileUITests;
+			packageProductDependencies = (
+			);
+			productName = MobileUITests;
+			productReference = 39E080373F6C654BF0540316 /* MobileUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D4CC5C1F3E3E0EE12803CF41 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					5DE3126748A98A1DF1C9D32A = {
+						ProvisioningStyle = Automatic;
+					};
+					92C4813074E180E781ECC161 = {
+						ProvisioningStyle = Automatic;
+					};
+					CA8BBA588FE6CB5665CF3707 = {
+						ProvisioningStyle = Automatic;
+					};
+					F99CF95C6F4A8A918C73E992 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 5DE3126748A98A1DF1C9D32A;
+					};
+				};
+			};
+			buildConfigurationList = 55780747B7840827BE2795D9 /* Build configuration list for PBXProject "StellarVideo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AA3B444AFAB78AA97AC8456B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F2B38E533B609EF66E876A33 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5DE3126748A98A1DF1C9D32A /* Mobile */,
+				CA8BBA588FE6CB5665CF3707 /* Desktop */,
+				92C4813074E180E781ECC161 /* DesktopTests */,
+				F99CF95C6F4A8A918C73E992 /* MobileUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CA2A457E3F54586376F3F011 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				62F58245916A91BA978FBA61 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F7D4705BA6AD0060E346A730 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D3BB575051A87B70CE54D669 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1831BF1849EB9DB8B14E753A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				80AE3B02A6697970935831E8 /* Captions.swift in Sources */,
+				234CB86180048B5125205FCB /* Library.swift in Sources */,
+				2E1310EF0D9CB70511845721 /* Playback.swift in Sources */,
+				69BB46904D9D5F39E467F40C /* PlayerModel.swift in Sources */,
+				6EE4A45C1F81B2CAAF7C8FCE /* StellarVideoApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B7AC0008BC0C4F7B5F59F72 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2109B4EF4796B1C48C240EC5 /* PlaybackTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		786C60B85EFB1BC32582D279 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				037AC6D70FE6EF1FD7CF2465 /* Captions.swift in Sources */,
+				82165C85EBC4D4B3E285FE91 /* Library.swift in Sources */,
+				DB22808315AA30B19934E0C6 /* Playback.swift in Sources */,
+				7DA1341765798089BCACB6BB /* PlayerModel.swift in Sources */,
+				6017A33C4FE998C37FDDEC9E /* StellarVideoApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E1F1CE8A852121F85D752345 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4AC78F7F589DEA0F325FACD5 /* LibraryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3C38CB8053893A4D0595D175 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA8BBA588FE6CB5665CF3707 /* Desktop */;
+			targetProxy = 3B87D3BE430B6A86BB542C68 /* PBXContainerItemProxy */;
+		};
+		EF119239FDCAB903E3A4F298 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5DE3126748A98A1DF1C9D32A /* Mobile */;
+			targetProxy = 8455CE2E8830DC4AC24E0517 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		342ACDE3891550C3B64F373A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Mobile;
+			};
+			name = Debug;
+		};
+		36774EB749834A22B0850D6D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Config/Mobile.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Stellar Video";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player;
+				PRODUCT_NAME = StellarVideo;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3C57D28D601398DCAE0290EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StellarVideo.app/Contents/MacOS/StellarVideo";
+			};
+			name = Debug;
+		};
+		422FD0C3012661632C46189D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Mobile;
+			};
+			name = Release;
+		};
+		47456E9736807CEC6AC39F55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Config/Mobile.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Stellar Video";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player;
+				PRODUCT_NAME = StellarVideo;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7DE3B2321EFC50DEB72DC682 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StellarVideo.app/Contents/MacOS/StellarVideo";
+			};
+			name = Release;
+		};
+		816218F3AA08D42C9C574DD4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B677C2C6F23E10AC0777BF8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D80C23937978CAC2A3B182AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				INFOPLIST_FILE = Config/Desktop.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Stellar Video";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player;
+				PRODUCT_NAME = StellarVideo;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		E471B1DC591BA5EFB6894942 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				INFOPLIST_FILE = Config/Desktop.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Stellar Video";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stellarvideo.player;
+				PRODUCT_NAME = StellarVideo;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1F5374B20557EAEBF6D54313 /* Build configuration list for PBXNativeTarget "Desktop" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E471B1DC591BA5EFB6894942 /* Debug */,
+				D80C23937978CAC2A3B182AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		55780747B7840827BE2795D9 /* Build configuration list for PBXProject "StellarVideo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				816218F3AA08D42C9C574DD4 /* Debug */,
+				B677C2C6F23E10AC0777BF8F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		731ED10B9CA46C3416AE04D0 /* Build configuration list for PBXNativeTarget "DesktopTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3C57D28D601398DCAE0290EF /* Debug */,
+				7DE3B2321EFC50DEB72DC682 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B8D34F807DA2272813ED03DF /* Build configuration list for PBXNativeTarget "Mobile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				47456E9736807CEC6AC39F55 /* Debug */,
+				36774EB749834A22B0850D6D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F86E4FBF5995A76D2DD9FFF3 /* Build configuration list for PBXNativeTarget "MobileUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				342ACDE3891550C3B64F373A /* Debug */,
+				422FD0C3012661632C46189D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D4CC5C1F3E3E0EE12803CF41 /* Project object */;
+}

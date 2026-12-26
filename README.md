@@ -1,6 +1,6 @@
 # Stellar Video
 
-[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Apple clients](apple/README.md)
 
 A lightweight, self-hosted video player for your NAS. Point it at a folder and open it in a browser. Files stay in your directory structure, and thumbnails are generated on demand.
 

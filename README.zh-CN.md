@@ -1,6 +1,6 @@
 # Stellar Video
 
-[English](README.md) · [版本记录](CHANGELOG.md) · [安全说明](SECURITY.md)
+[English](README.md) · [版本记录](CHANGELOG.md) · [安全说明](SECURITY.md) · [Apple 客户端](apple/README.md)
 
 轻量、私有、即开即看。让 NAS 上的视频像本地视频一样好用。
 
