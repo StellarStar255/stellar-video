@@ -270,6 +270,99 @@ class Playback(unittest.TestCase):
                 c.post("/choice", json={**params, **pref}).status_code, 200
             )
             self.assertEqual(c.get("/audio-info", params=params).json()["choice"], pref)
+            # Audio-only HLS joins whole AAC packets. Measure decoded content
+            # as well as clocks so encoder padding cannot accumulate unnoticed.
+            for filename in ("Timing.mp4", "Timing.mkv"):
+                pulse = root / filename
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "color=s=160x90:r=10:d=74",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "aevalsrc='if(lt(mod(t,1),0.08),0.4*sin(2*PI*880*t),0)':s=48000:d=74",
+                        "-map",
+                        "0:v",
+                        "-map",
+                        "1:a",
+                        "-map",
+                        "1:a",
+                        "-map",
+                        "1:a",
+                        "-c:v",
+                        "libx264",
+                        "-preset",
+                        "ultrafast",
+                        "-g",
+                        "40",
+                        "-c:a:0",
+                        "ac3",
+                        "-c:a:1",
+                        "aac",
+                        "-c:a:2",
+                        "libmp3lame",
+                        "-ar:a:2",
+                        "44100",
+                        str(pulse),
+                    ],
+                    check=True,
+                )
+                for track in (0, 1, 2):
+
+                    def part(t):
+                        response = c.get(
+                            "/sound.ts",
+                            params=dict(path="Clips/" + filename, audio=track, start=t),
+                        )
+                        self.assertEqual(response.status_code, 200)
+                        return response.content
+
+                    def decode(data):
+                        return array(
+                            "h",
+                            subprocess.check_output(
+                                [
+                                    "ffmpeg",
+                                    "-v",
+                                    "quiet",
+                                    "-f",
+                                    "mpegts",
+                                    "-i",
+                                    "pipe:0",
+                                    "-map",
+                                    "0:a:0",
+                                    "-ar",
+                                    "8000",
+                                    "-ac",
+                                    "1",
+                                    "-f",
+                                    "s16le",
+                                    "pipe:1",
+                                ],
+                                input=data,
+                            ),
+                        )
+
+                    pcm = decode(b"".join(part(t) for t in range(0, 72, 12)))
+                    self.assertLessEqual(abs(len(pcm) - 72 * 8000), 180)
+                    marks = []
+                    for i, x in enumerate(pcm):
+                        if abs(x) > 3500 and (not marks or i - marks[-1] > 4000):
+                            marks.append(i)
+                    self.assertEqual(len(marks), 72)
+                    # At file start, the decoder may need one 32 ms AC3 frame.
+                    self.assertLess(marks[0], 320)
+                    self.assertLess(
+                        max(abs(i - t * 8000) for t, i in enumerate(marks) if t), 240
+                    )
+                    self.assertAlmostEqual(len(decode(part(72))) / 8000, 2, delta=0.05)
+
             # A long black opening should not become the permanent cover.
             fade = root / "Sunrise.mp4"
             subprocess.run(

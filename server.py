@@ -55,11 +55,13 @@ async def private(request: Request, call_next):
         return Response(status_code=403)
     if request.method == "POST" and request.headers.get("x-stellar") != "1":
         return Response(status_code=403)
-    if (
-        request.url.path not in ("/", "/app.js", "/style.css", "/login")
-        and not hmac.compare_digest(
-            request.cookies.get("stellar", "").encode(), ticket.encode()
-        )
+    if request.url.path not in (
+        "/",
+        "/app.js",
+        "/style.css",
+        "/login",
+    ) and not hmac.compare_digest(
+        request.cookies.get("stellar", "").encode(), ticket.encode()
     ):
         return Response(status_code=401)
     resp = await call_next(request)
@@ -491,6 +493,13 @@ def duration(key):
 audio_workers = threading.Semaphore(2)
 
 
+# Audio-only HLS remuxers concatenate AAC packets, even when their timestamps
+# overlap. Round absolute boundaries, never each segment's duration in isolation.
+AAC_RATE = 48_000
+AAC_FRAME = 1024
+SOUND_SECONDS = 12
+
+
 @app.get("/sound.m3u8")
 def sound_playlist(path: str, audio: int = Query(ge=0)):
     p = locate(path)
@@ -499,13 +508,13 @@ def sound_playlist(path: str, audio: int = Query(ge=0)):
     lines = [
         "#EXTM3U",
         "#EXT-X-VERSION:3",
-        "#EXT-X-TARGETDURATION:12",
+        f"#EXT-X-TARGETDURATION:{SOUND_SECONDS}",
         "#EXT-X-PLAYLIST-TYPE:VOD",
     ]
-    for start in range(0, math.ceil(seconds), 12):
+    for start in range(0, math.ceil(seconds), SOUND_SECONDS):
         lines.extend(
             [
-                f"#EXTINF:{min(12, seconds - start):.3f},",
+                f"#EXTINF:{min(SOUND_SECONDS, seconds - start):.3f},",
                 "/sound.ts?" + urlencode(dict(path=path, audio=audio, start=start)),
             ]
         )
@@ -515,24 +524,51 @@ def sound_playlist(path: str, audio: int = Query(ge=0)):
     )
 
 
+def audio_boundary(seconds):
+    return seconds * AAC_RATE // AAC_FRAME * AAC_FRAME
+
+
 @lru_cache(maxsize=48)
 def sound_segment(key, audio, start, copy):
-    # Input seeking lands on a video keyframe. Trim its preroll even for AAC copy.
-    codec = ["-c:a", "copy"] if copy else ["-c:a", "aac", "-ac", "2", "-b:a", "160k"]
+    if copy:
+        # Trim the input keyframe preroll without re-encoding native AAC.
+        offset = seek = str(start)
+        codec = ["-ss", "0", "-t", str(SOUND_SECONDS), "-c:a", "copy"]
+    else:
+        first = audio_boundary(start)
+        samples = audio_boundary(start + SOUND_SECONDS) - first
+        # Decode a short preroll so keyframe seeks retain interdependent
+        # audio packets (for example, the MP3 bit reservoir).
+        preroll = min(first, AAC_RATE // 2)
+        seek = f"{(first - preroll) / AAC_RATE:.9f}"
+        offset = f"{first / AAC_RATE:.9f}"
+        # Preserve the input timeline, trim on an exact sample boundary and
+        # discard the AAC encoder's single priming packet on every fresh start.
+        codec = [
+            "-af",
+            f"aresample={AAC_RATE}:async=1:first_pts=0,"
+            f"atrim=start_sample={preroll}:end_sample={preroll + samples},asetpts=PTS-STARTPTS",
+            "-c:a",
+            "aac",
+            "-ar",
+            str(AAC_RATE),
+            "-ac",
+            "2",
+            "-b:a",
+            "160k",
+            "-bsf:a",
+            r"noise=drop=eq(n\,0)",
+        ]
     with audio_workers:
         result = run(
             key[0],
-            ["-ss", str(start)],
+            ["-ss", seek],
             [
-                "-ss",
-                "0",
-                "-t",
-                "12",
                 "-map",
                 f"0:a:{audio}",
                 *codec,
                 "-output_ts_offset",
-                str(start),
+                offset,
                 "-muxdelay",
                 "0",
                 "-f",
@@ -551,7 +587,7 @@ def sound_segment(key, audio, start, copy):
 def sound_chunk(
     path: str,
     audio: int = Query(ge=0),
-    start: int = Query(ge=0, le=604800, multiple_of=12),
+    start: int = Query(ge=0, le=604800, multiple_of=SOUND_SECONDS),
 ):
     p = locate(path)
     streams = media_tracks(p)[0]
