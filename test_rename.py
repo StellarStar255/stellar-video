@@ -88,7 +88,19 @@ class RenameTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 request(path="Clips/link.MKV")
             lock = r.Lease(path=old, session="testsession")
-            ident = routes["/playing"](lock)["movie_id"]
+            with patch.object(r.time, "monotonic", return_value=100) as clock:
+                ident = routes["/playing"](lock)["movie_id"]
+                with patch.object(Path, "stat", side_effect=AssertionError("file lookup")), patch.object(
+                    app.sqlite3, "connect", side_effect=AssertionError("database lookup")
+                ):
+                    for n in range(1, 181):
+                        clock.return_value = 100 + 20 * n
+                        self.assertEqual(routes["/playing"](lock)["movie_id"], ident)
+                clock.return_value += 66
+                with patch.object(Path, "stat", side_effect=AssertionError("revalidate")):
+                    with self.assertRaisesRegex(AssertionError, "revalidate"):
+                        routes["/playing"](lock)
+            self.assertEqual(routes["/playing"](lock)["movie_id"], ident)
             self.assertEqual(routes["/watch"](ident)["path"], old)
             with self.assertRaises(HTTPException):
                 request()

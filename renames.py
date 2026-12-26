@@ -18,7 +18,6 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 lock = threading.RLock()
-leases = {}
 
 
 def conflict(reason):
@@ -160,24 +159,28 @@ def attach(app, roots, db, locate, videos, subs, enabled):
     def capabilities():
         return {"rename": enabled}
 
+    # Each live session retains its share ID so a paused player can renew
+    # the rename guard without opening SQLite or statting the video.
+    leases = {}
+
     @app.post("/playing")
     def playing(item: Lease):
         with lock:
             now = time.monotonic()
-            for k in [k for k, v in leases.items() if v <= now]:
+            for k in [k for k, (until, _) in leases.items() if until <= now]:
                 del leases[k]
             key = (item.path, item.session)
             if item.release:
                 leases.pop(key, None)
             else:
-                ident = movie_id(item.path)
-                leases[key] = now + 65
+                ident = leases[key][1] if key in leases else movie_id(item.path)
+                leases[key] = (now + 65, ident)
                 return {"movie_id": ident}
         return True
 
     def check(fd, path, new, changes):
         if any(
-            p == path and until > time.monotonic() for (p, _), until in leases.items()
+            p == path and until > time.monotonic() for (p, _), (until, _) in leases.items()
         ):
             conflict("视频正在播放，请先退出播放器再改名")
         occupied = {normalized(x): x for x in os.listdir(fd)}
