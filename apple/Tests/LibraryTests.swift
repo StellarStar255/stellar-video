@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 
 @testable import StellarVideo
@@ -34,5 +35,44 @@ final class LibraryTests: XCTestCase {
   func testTime() {
     XCTAssertEqual(Double.nan.clock, "--:--")
     XCTAssertEqual(3610.5.clock, "01:00:10")
+  }
+
+  @MainActor
+  func testIndependentAudioTracks() async throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString + ".caf")
+    defer { try? FileManager.default.removeItem(at: url) }
+    let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+    do {
+      let file = try AVAudioFile(forWriting: url, settings: format.settings)
+      let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 48000))
+      buffer.frameLength = 48000
+      try file.write(from: buffer)
+    }
+    let asset = AVURLAsset(url: url)
+    let sources = try await asset.loadTracks(withMediaType: .audio)
+    let source = try XCTUnwrap(sources.first)
+    let mix = AVMutableComposition()
+    for _ in 0..<2 {
+      let t = try XCTUnwrap(
+        mix.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid))
+      try t.insertTimeRange(
+        CMTimeRange(start: .zero, duration: CMTime(value: 1, timescale: 1)), of: source, at: .zero)
+    }
+    let item = AVPlayerItem(asset: mix)
+    let player = AVPlayer(playerItem: item)
+    defer { player.replaceCurrentItem(with: nil) }
+    for _ in 0..<100 where item.status == .unknown {
+      try await Task.sleep(for: .milliseconds(50))
+    }
+    XCTAssertEqual(item.status, .readyToPlay)
+    XCTAssertEqual(item.tracks.count, 2)
+    for track in item.tracks { track.isEnabled = true }
+    XCTAssertTrue(item.tracks.allSatisfy { $0.isEnabled })
+    XCTAssertTrue(PlayerModel.isolateFirstAudio(item, expected: 2))
+    XCTAssertEqual(item.tracks.map { $0.isEnabled }, [true, false])
+    XCTAssertFalse(PlayerModel.isolateFirstAudio(item, expected: 3))
+    item.tracks.first?.isEnabled = false
+    XCTAssertFalse(PlayerModel.isolateFirstAudio(item, expected: 2))
   }
 }

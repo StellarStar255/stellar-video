@@ -105,6 +105,28 @@ import SwiftUI
     }
   }
 
+  // MP4 can expose independent sound tracks with no audible selection
+  // group. AVPlayer mixes all enabled tracks in that case. Direct mode
+  // uses the first stream. Other selections are mapped individually by HLS.
+  static func isolateFirstAudio(_ item: AVPlayerItem, expected: Int?) -> Bool {
+    let tracks = item.tracks.filter { $0.assetTrack?.mediaType == .audio }
+    guard let first = tracks.first else { return (expected ?? 0) == 0 }
+    guard first.isEnabled, tracks.count >= (expected ?? 0) else { return false }
+    for track in tracks.dropFirst() where track.isEnabled {
+      track.isEnabled = false
+    }
+    return first.isEnabled && !tracks.dropFirst().contains(where: { $0.isEnabled })
+  }
+
+  private func checkAudio(_ item: AVPlayerItem) -> Bool {
+    if compatible { return true }
+    guard Self.isolateFirstAudio(item, expected: info?.audio.count) else {
+      load(hls: true)
+      return false
+    }
+    return true
+  }
+
   private func tick() {
     guard failure.isEmpty, let item = player.currentItem else { return }
     if Date().timeIntervalSince(lastHeartbeat) > 20 { heartbeat() }
@@ -120,13 +142,14 @@ import SwiftUI
       guard item.status == .readyToPlay else { return }
       let seconds = item.duration.seconds
       guard seconds.isFinite && seconds > 0 else { return }
+      guard checkAudio(item) else { return }
       duration = seconds
       ready = true
       if position >= duration { position = 0 }
       seek(position)
       return
     }
-    guard !seeking else { return }
+    guard !seeking, checkAudio(item) else { return }
     let dimensions = item.presentationSize
     if dimensions.height > 0, dimensions.width > 0 {
       let ratio = dimensions.width / dimensions.height
@@ -183,6 +206,7 @@ import SwiftUI
           self.failed()
           return
         }
+        guard let item = self.player.currentItem, self.checkAudio(item) else { return }
         if self.playing { self.player.playImmediately(atRate: self.rate) } else { self.persist() }
       }
     }
