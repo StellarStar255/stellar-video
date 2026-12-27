@@ -391,7 +391,23 @@ class Playback(unittest.TestCase):
                         # Encoder priming affects the very first source pulse.
                         tolerance = 160 if wanted == offset * 8 else 24
                         self.assertAlmostEqual(actual, wanted, delta=tolerance)
+            # Direct web playback uses a separate audio-only playlist.
+            # Check the 12-second join with opposite offsets on the same AAC track.
+            for offset in (180, -180, 10, -10):
+                manifest = c.get("/sound.m3u8", params={**params, "offset_ms": offset}).text
+                urls = [line for line in manifest.splitlines() if line.startswith("/sound.ts")]
+                self.assertTrue(urls and all(f"offset_ms={offset}" in url for url in urls))
+                pcm = decode(b"".join(c.get(url).content for url in urls[:2]))
+                marks = []
+                for i, x in enumerate(pcm):
+                    if abs(x) > 1000 and (not marks or i - marks[-1] > 4000):
+                        marks.append(i)
+                middle = [m for m in marks if 4000 < m < 188000]
+                self.assertEqual(len(middle), 23)
+                for sec, mark in enumerate(middle, 1):
+                    self.assertAlmostEqual(mark, sec * 8000 + offset * 8, delta=24)
             for invalid in (-2010, 2001, 15):
+                self.assertEqual(c.get("/sound.m3u8", params={**params, "offset_ms": invalid}).status_code, 422)
                 self.assertEqual(c.get("/play.m3u8", params={**params, "offset_ms": invalid}).status_code, 422)
 
             # Silence between the pulses above can hide a dropout. Decode a

@@ -502,7 +502,10 @@ SOUND_SECONDS = 12
 
 
 @app.get("/sound.m3u8")
-def sound_playlist(path: str, audio: int = Query(ge=0)):
+def sound_playlist(
+    path: str, audio: int = Query(ge=0),
+    offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+):
     p = locate(path)
     validate_audio(p, audio)
     seconds = duration(stamp(p))
@@ -516,7 +519,8 @@ def sound_playlist(path: str, audio: int = Query(ge=0)):
         lines.extend(
             [
                 f"#EXTINF:{min(SOUND_SECONDS, seconds - start):.3f},",
-                "/sound.ts?" + urlencode(dict(path=path, audio=audio, start=start)),
+                "/sound.ts?" + urlencode(dict(path=path, audio=audio, start=start))
+                + (f"&offset_ms={offset_ms}" if offset_ms else ""),
             ]
         )
     return Response(
@@ -571,13 +575,13 @@ def aac_window(start, length, offset_ms=0):
 
 
 @lru_cache(maxsize=48)
-def sound_segment(key, audio, start, copy):
+def sound_segment(key, audio, start, copy, offset_ms=0):
     if copy:
         # Trim the input keyframe preroll without re-encoding native AAC.
         offset = seek = str(start)
         codec = ["-ss", "0", "-t", str(SOUND_SECONDS), "-c:a", "copy"]
     else:
-        position, codec = aac_window(start, SOUND_SECONDS)
+        position, codec = aac_window(start, SOUND_SECONDS, offset_ms)
         seek = str(position)
         offset = str(start)
     with audio_workers:
@@ -609,13 +613,17 @@ def sound_chunk(
     path: str,
     audio: int = Query(ge=0),
     start: int = Query(ge=0, le=604800, multiple_of=SOUND_SECONDS),
+    offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
 ):
     p = locate(path)
     streams = media_tracks(p)[0]
     if audio >= len(streams) or start >= duration(stamp(p)):
         raise HTTPException(404)
     return Response(
-        sound_segment(stamp(p), audio, start, streams[audio]["codec"] == "aac"),
+        sound_segment(
+            stamp(p), audio, start, not offset_ms and streams[audio]["codec"] == "aac",
+            offset_ms,
+        ),
         media_type="video/mp2t",
     )
 

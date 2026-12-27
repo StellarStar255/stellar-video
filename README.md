@@ -11,7 +11,7 @@ A lightweight, self-hosted video player for your NAS. Point it at a folder and o
 - Browse folders, filter the current list, favorite clips and preview frames along the timeline.
 - Return to a watched video by recognizing the frame where you paused. Playback progress is shared across devices.
 - Direct play uses the original file. Compatibility mode uses FFmpeg to transcode in six-second segments up to 720p. High-bitrate sources can exceed the CPU capacity of a small NAS.
-- Switch audio tracks, load two subtitle tracks and adjust font size or timing.
+- Switch audio tracks, load two subtitle tracks and adjust font size or timing. Shift sound up to two seconds in either direction in 10 ms steps. Your browser remembers the offset for each video and audio track.
 - Copy a link to the selected video. The link includes the filename and still requires library access.
 
 ![Audio and subtitle controls with English and Chinese captions](docs/player.png)

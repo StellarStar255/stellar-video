@@ -249,7 +249,20 @@ const app = createApp({
     const media = useTracks(api, url, notice);
     const { audio, panel } = media;
     const switching = ref(false);
-    let switchTrack, router;
+    let switchTrack, router, syncTimer, syncKey;
+    const audioOffset = ref(0);
+    function savedOffset(n) {
+      const ms = Number(localStorage.getItem(syncKey + n));
+      return Number.isInteger(ms) && ms % 10 === 0 && Math.abs(ms) <= 2000 ? ms : 0;
+    }
+    function adjustSound(value) {
+      if (!switchTrack || switching.value) return;
+      const ms = Math.max(-2000, Math.min(2000, Math.round(Number(value) / 10) * 10));
+      if (!Number.isFinite(ms)) return;
+      audioOffset.value = ms;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => switchTrack(audio.value, false, true, ms), 300);
+    }
     function warm() {
       if (panel.value)
         router?.prefetch(
@@ -356,6 +369,8 @@ const app = createApp({
         art?.video.cancelVideoFrameCallback?.(frameCallback);
       shownTime = null;
       frameCallback = null;
+      clearTimeout(syncTimer);
+      syncTimer = null;
       router?.destroy();
       router = null;
       media.clear();
@@ -432,6 +447,8 @@ const app = createApp({
       const info = await media.load(f.path);
       if (epoch !== id) return;
 
+      syncKey = "stellar:audioOffset:" + (info?.localKey || f.path) + ":";
+      audioOffset.value = savedOffset(audio.value);
       compat.value = convert;
       notice.value = audioFallback
         ? "浏览器未解码音轨，已切换兼容转码 · 最高 720p"
@@ -445,7 +462,9 @@ const app = createApp({
       const resume = f.pos || 0;
       last = Date.now();
       const baseTrack = convert ? audio.value : 0;
-      const source = () => url("play.m3u8", f.path) + "&audio=" + baseTrack;
+      const baseOffset = convert ? audioOffset.value : 0;
+      const offsetParam = (ms) => ms ? "&offset_ms=" + ms : "";
+      const source = () => url("play.m3u8", f.path) + "&audio=" + baseTrack + offsetParam(baseOffset);
       function attach(video, src, start = 0) {
         if (Hls.isSupported()) {
           const instance = (hls = new Hls({
@@ -511,12 +530,16 @@ const app = createApp({
       }
       const mixer = (router = soundRouter(
         v,
-        (n) => url("sound.m3u8", f.path) + "&audio=" + n,
+        (n, ms) => url("sound.m3u8", f.path) + "&audio=" + n + offsetParam(ms),
         baseTrack,
         soundFailure,
+        baseOffset,
+        convert,
       ));
-      switchTrack = async (n, force = false, remember = true) => {
+      switchTrack = async (n, force = false, remember = true, ms = savedOffset(n)) => {
         if (switching.value || id !== epoch) return;
+        clearTimeout(syncTimer);
+        syncTimer = null;
         switching.value = true;
         media.warning.value = "";
         try {
@@ -527,11 +550,22 @@ const app = createApp({
                 n === 0 &&
                 v.webkitAudioDecodedByteCount === 0 &&
                 v.webkitVideoDecodedByteCount > 0),
+            ms,
           );
           if (id !== epoch) return;
-          separate = force || n !== baseTrack;
+          separate = force || n !== baseTrack || ms !== baseOffset;
+          audioOffset.value = ms;
+          const changedTrack = n !== audio.value;
           audio.value = n;
-          if (remember) media.save();
+          if (remember && changedTrack) media.save();
+          if (remember && !changedTrack) {
+            try {
+              if (ms) localStorage.setItem(syncKey + n, String(ms));
+              else localStorage.removeItem(syncKey + n);
+            } catch {
+              media.warning.value = "偏移已应用，当前浏览器无法记住设置。";
+            }
+          }
           notice.value = convert
             ? "兼容模式 · 最高 720p"
             : separate
@@ -540,6 +574,7 @@ const app = createApp({
           warm();
         } catch {
           if (id !== epoch) return;
+          audioOffset.value = savedOffset(audio.value);
           if (force || !remember) soundFailure();
           else {
             const select = media.target.value?.querySelector(".pickbox select");
@@ -554,8 +589,11 @@ const app = createApp({
       v.addEventListener(
         "playing",
         () => {
-          if (id !== epoch) return;
-          if (audio.value !== baseTrack) switchTrack(audio.value, false, false);
+          // A user adjustment made while the initial resume seek was
+          // buffering must win over the saved setting.
+          if (id !== epoch || syncTimer != null) return;
+          if (audio.value !== baseTrack || audioOffset.value !== baseOffset)
+            switchTrack(audio.value, false, false);
           else warm();
         },
         { once: true },
@@ -754,6 +792,8 @@ const app = createApp({
       notice,
       ...media,
       switching,
+      audioOffset,
+      adjustSound,
       changeAudio,
       changeMode,
       play,

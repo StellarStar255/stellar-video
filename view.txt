@@ -67,11 +67,20 @@
 <label>音轨<select aria-label="音轨" :value="audio" @change="changeAudio" :disabled="switching||sounds.length<2">
 <option v-if="!sounds.length" :value="0">未检测到音轨</option>
 <option v-for="a in sounds" :value="a.index">{{a.label}}</option></select></label>
+<div class="sound-sync" v-if="sounds.length">
+<div class="sync-row"><b>音画同步</b><output aria-live="polite">{{audioOffset>0?'声音延后 ':audioOffset<0?'声音提前 ':''}}{{Math.abs(audioOffset)}} 毫秒</output></div>
+<input type="range" aria-label="音频延迟（毫秒）" min="-2000" max="2000" step="10" :disabled="switching" :value="audioOffset" @input="adjustSound($event.target.value)">
+<div class="sync-row">
+<button :disabled="switching||audioOffset<=-2000" @click="adjustSound(audioOffset-10)">提前 10</button>
+<button :disabled="switching||!audioOffset" @click="adjustSound(0)">恢复默认</button>
+<button :disabled="switching||audioOffset>=2000" @click="adjustSound(audioOffset+10)">延后 10</button></div>
+<small>声音比画面快时选「延后」。按影片和音轨记忆。</small>
+</div>
 <label>主字幕<select aria-label="主字幕" v-model="main" @change="save"><option value="">关闭主字幕</option><option v-for="s in subs" :value="s.id" :disabled="s.disabled">{{s.label}}</option></select></label>
 <label>副字幕<select aria-label="副字幕" v-model="second" @change="save"><option value="">关闭副字幕</option><option v-for="s in subs" :value="s.id" :disabled="s.disabled||s.id===main">{{s.label}}</option></select></label>
 <div class="adjust">
 <select aria-label="字幕大小" v-model="font" @change="save"><option v-for="n in [16,20,24,30,36,42]" :value="n">字号 {{n}}</option></select>
-<label>延迟 <input aria-label="字幕延迟" type="number" v-model.number="delay" step="0.1" min="-120" max="120" @change="save"> 秒</label></div>
+<label>字幕延迟 <input aria-label="字幕延迟" type="number" v-model.number="delay" step="0.1" min="-120" max="120" @change="save"> 秒</label></div>
 <div class="subactions"><label class="import">＋ 加载本地字幕<input type="file" accept=".srt,.vtt,.ass" multiple @change="localFile" hidden></label>
 <button @click="finder=!finder" :aria-expanded="finder">在线找字幕</button></div>
 <small>可拖入 SRT / ASS / VTT，默认仅保存在此浏览器。</small>

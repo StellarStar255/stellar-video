@@ -821,3 +821,45 @@ article:focus-within {
 .pickbox [role="status"] {
   color: #ffda92;
 }
+
+.pickbox .sound-sync {
+  margin: 10px 0;
+  padding: 10px 0;
+  border-block: 1px solid #37485a;
+}
+.sound-sync .sync-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+.sound-sync output {
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.sound-sync input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.pickbox .sound-sync button {
+  flex: 1;
+  justify-content: center;
+  padding: 7px 2px;
+  border-radius: 7px;
+  background: #273340;
+}
+.pickbox .sound-sync button:hover:not(:disabled) {
+  background: #193c39;
+  color: var(--mint);
+}
+.pickbox .sound-sync button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.sound-sync small { margin-top: 6px; }
+.pickbox .adjust { flex-wrap: wrap; gap: 4px; }
