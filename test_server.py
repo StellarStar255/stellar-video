@@ -364,6 +364,36 @@ class Playback(unittest.TestCase):
                     )
                     self.assertAlmostEqual(len(decode(part(72))) / 8000, 2, delta=0.05)
 
+            # Decode pulses through the same HLS URLs as the Apple player.
+            params = dict(path="Clips/Timing.mp4", audio=1)
+            for offset in (0, -2000, -180, -10, 10, 180, 2000):
+                with self.subTest(offset=offset):
+                    manifest = c.get(
+                        "/play.m3u8", params={**params, "offset_ms": offset}
+                    ).text
+                    urls = [line for line in manifest.splitlines() if line.startswith("/chunk.ts")]
+                    self.assertTrue(urls and (not offset or all(f"offset_ms={offset}" in url for url in urls)))
+                    pcm = decode(b"".join(c.get(url).content for url in urls[:3]))
+                    self.assertAlmostEqual(len(pcm) / 8000, 18, delta=0.03)
+                    marks = []
+                    for i, x in enumerate(pcm):
+                        if abs(x) > 1000 and (not marks or i - marks[-1] > 4000):
+                            marks.append(i)
+                    # Ignore the initial AAC transient and the partial tail.
+                    # Include both segment joins and the two-second limits.
+                    middle = [m for m in marks if 4000 < m < 140000]
+                    expected = [
+                        i * 8000 + offset * 8 for i in range(20)
+                        if 4000 < i * 8000 + offset * 8 < 140000
+                    ]
+                    self.assertEqual(len(middle), len(expected))
+                    for actual, wanted in zip(middle, expected):
+                        # Encoder priming affects the very first source pulse.
+                        tolerance = 160 if wanted == offset * 8 else 24
+                        self.assertAlmostEqual(actual, wanted, delta=tolerance)
+            for invalid in (-2010, 2001, 15):
+                self.assertEqual(c.get("/play.m3u8", params={**params, "offset_ms": invalid}).status_code, 422)
+
             # Silence between the pulses above can hide a dropout. Decode a
             # continuous tone across both kinds of HLS joins, including the
             # fractional AAC frame boundary at 12 seconds in an MKV.

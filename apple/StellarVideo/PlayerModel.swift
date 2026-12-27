@@ -15,6 +15,30 @@ import SwiftUI
   @Published var finished = false
   @Published var compatible = false
   @Published var choice = Choice()
+  @Published private(set) var offset = 0
+  private var appliedOffset = 0
+  private var adjustment: Task<Void, Never>?
+  private var preparation: Task<Void, Never>?
+  private var offsetKey: String {
+    AudioSync.key(base: library.base, path: info?.localKey ?? entry.path, track: choice.audio)
+  }
+
+  func adjust(_ value: Int) {
+    guard !stopped else { return }
+    offset = AudioSync.normalized(value)
+    if offset == 0 {
+      UserDefaults.standard.removeObject(forKey: offsetKey)
+    } else {
+      UserDefaults.standard.set(offset, forKey: offsetKey)
+    }
+    adjustment?.cancel()
+    guard offset != appliedOffset else { return }
+    adjustment = Task { [weak self] in
+      do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+      guard let self, !self.stopped else { return }
+      self.load(hls: self.compatible)
+    }
+  }
   @Published var info: MediaInfo?
   @Published var captions = [Caption]()
   @Published var lines = ["", ""]
@@ -78,9 +102,12 @@ import SwiftUI
 
   func load(hls: Bool) {
     guard !stopped else { return }
+    adjustment?.cancel()
+    preparation?.cancel()
     if ready { persist() }
     didPlay = false
     revision += 1
+    seeking = false
     ready = false
     loading = true
     finished = false
@@ -88,7 +115,31 @@ import SwiftUI
     compatible = hls
     startTime = Date()
     player.pause()
-    let asset = library.asset(entry, compatible: hls, audio: choice.audio)
+    offset = AudioSync.normalized(UserDefaults.standard.integer(forKey: offsetKey))
+    appliedOffset = offset
+    player.replaceCurrentItem(with: nil)
+    if hls && offset != 0 && info?.audioOffset != true {
+      loading = false
+      failure = "服务器尚未支持音画同步，请更新服务或将声音恢复为 0 毫秒。"
+      return
+    }
+    let asset = library.asset(entry, compatible: hls, audio: choice.audio, offset: offset)
+    if !hls && offset != 0 {
+      let id = revision
+      let track = choice.audio
+      let value = offset
+      preparation = Task { [weak self] in
+        do {
+          let shifted = try await AudioSync.shifted(asset, track: track, milliseconds: value)
+          guard let self, self.revision == id, !Task.isCancelled else { return }
+          self.player.replaceCurrentItem(with: AVPlayerItem(asset: shifted))
+        } catch {
+          guard let self, self.revision == id, !Task.isCancelled else { return }
+          self.failed()
+        }
+      }
+      return
+    }
     let item = AVPlayerItem(asset: asset)
     item.preferredForwardBufferDuration = hls ? 12 : 0
     player.replaceCurrentItem(with: item)
@@ -120,7 +171,7 @@ import SwiftUI
 
   private func checkAudio(_ item: AVPlayerItem) -> Bool {
     if compatible { return true }
-    guard Self.isolateFirstAudio(item, expected: info?.audio.count) else {
+    guard Self.isolateFirstAudio(item, expected: appliedOffset == 0 ? info?.audio.count : 1) else {
       load(hls: true)
       return false
     }
@@ -128,7 +179,11 @@ import SwiftUI
   }
 
   private func tick() {
-    guard failure.isEmpty, let item = player.currentItem else { return }
+    guard failure.isEmpty else { return }
+    guard let item = player.currentItem else {
+      if loading && Date().timeIntervalSince(startTime) > 35 { failed() }
+      return
+    }
     if Date().timeIntervalSince(lastHeartbeat) > 20 { heartbeat() }
     if item.status == .failed || player.status == .failed {
       failed()
@@ -293,6 +348,8 @@ import SwiftUI
     persist()
     saveChoice()
     stopped = true
+    adjustment?.cancel()
+    preparation?.cancel()
     revision += 1
     subtitleTask?.cancel()
     heartbeat(release: true)

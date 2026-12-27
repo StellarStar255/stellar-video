@@ -34,6 +34,8 @@ struct MediaInfo: Decodable {
   var shared: [Shared]?
   var external: [String]
   var choice: Choice?
+  var localKey: String?
+  var audioOffset: Bool?
 }
 
 struct Choice: Codable, Equatable {
@@ -164,7 +166,8 @@ final class Library {
     let (data, response): (Data, URLResponse)
     do {
       (data, response) = try await session.data(for: req)
-    } catch let error as URLError where error.code == .appTransportSecurityRequiresSecureConnection {
+    } catch let error as URLError where error.code == .appTransportSecurityRequiresSecureConnection
+    {
       throw LibraryError.insecureHTTP
     }
     guard let http = response as? HTTPURLResponse else { throw LibraryError.inaccessible }
@@ -200,9 +203,10 @@ final class Library {
     try JSONDecoder().decode(MediaInfo.self, from: await get("audio-info", ["path": path]))
   }
 
-  func asset(_ entry: Entry, compatible: Bool, audio: Int) -> AVURLAsset {
+  func asset(_ entry: Entry, compatible: Bool, audio: Int, offset: Int = 0) -> AVURLAsset {
     var values = ["path": entry.path]
     if compatible { values["audio"] = String(audio) }
+    if compatible && offset != 0 { values["offset_ms"] = String(offset) }
     return AVURLAsset(
       url: url(compatible ? "play.m3u8" : "stream", values),
       options: [AVURLAssetHTTPCookiesKey: [cookie]])
@@ -226,5 +230,43 @@ extension Double {
     return t >= 3600
       ? String(format: "%02d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
       : String(format: "%02d:%02d", t / 60, t % 60)
+  }
+}
+
+enum AudioSync {
+  static let limits = -2000...2000
+  static func normalized(_ value: Int) -> Int {
+    min(2000, max(-2000, value)) / 10 * 10
+  }
+  static func key(base: URL, path: String, track: Int) -> String {
+    "audioSync.\(base.absoluteString).\(track).\(path)"
+  }
+
+  // One video and one audio track share a clock. Clip at the movie edges
+  // instead of moving the video, playback position or subtitles.
+  static func shifted(_ asset: AVAsset, track: Int, milliseconds: Int) async throws -> AVComposition
+  {
+    let video = try await asset.loadTracks(withMediaType: .video)
+    let audio = try await asset.loadTracks(withMediaType: .audio)
+    let duration = try await asset.load(.duration)
+    guard let picture = video.first, audio.indices.contains(track), duration.isNumeric else {
+      throw LibraryError.inaccessible
+    }
+    let result = AVMutableComposition()
+    let offset = CMTime(value: Int64(milliseconds), timescale: 1000)
+    for source in [picture, audio[track]] {
+      let isVideo = source.mediaType == .video
+      let shift = isVideo ? CMTime.zero : offset
+      let range = try await source.load(.timeRange)
+      let start = max(range.start, CMTime.zero - shift)
+      let end = min(range.end, duration - shift)
+      guard end > start,
+        let target = result.addMutableTrack(
+          withMediaType: source.mediaType, preferredTrackID: kCMPersistentTrackID_Invalid)
+      else { throw LibraryError.inaccessible }
+      try target.insertTimeRange(CMTimeRange(start: start, end: end), of: source, at: start + shift)
+      if isVideo { target.preferredTransform = try await source.load(.preferredTransform) }
+    }
+    return result
   }
 }

@@ -405,6 +405,7 @@ def audio_info(path: str):
             "SELECT audio,main,second,delay,font FROM choices WHERE path=?", (path,)
         ).fetchone()
     return dict(
+        audioOffset=True,
         codecs=[a["codec"] for a in audio],
         audio=audio,
         embedded=embedded,
@@ -528,7 +529,7 @@ def audio_boundary(seconds):
     return seconds * AAC_RATE // AAC_FRAME * AAC_FRAME
 
 
-def aac_window(start, length):
+def aac_window(start, length, offset_ms=0):
     first = audio_boundary(start)
     samples = audio_boundary(start + length) - first
     # Seek early enough to prime both the source decoder and the AAC encoder.
@@ -536,15 +537,24 @@ def aac_window(start, length):
     # the encoder mix silence into each boundary, even with perfect timestamps.
     # Fractional seeks get rounded in millisecond-timebase containers (MKV).
     # Keep the seek integral and do all subsecond trimming in sample units.
-    seek = max(0, start - 1)
-    preroll = first - seek * AAC_RATE
+    # Positive offsets delay sound. Shift the source sample window on the
+    # full movie timeline, never insert a fresh gap at each segment.
+    shift = offset_ms * AAC_RATE // 1000
+    seek = max(0, start - 1 - math.ceil(max(offset_ms, 0) / 1000))
+    preroll = first - seek * AAC_RATE - shift
+    pad = ""
+    if preroll < 0:
+        pad = f"adelay={-preroll}S:all=1,"
+        preroll = 0
+    elif shift < 0:
+        pad = f"apad=pad_len={-shift},"
     context = 8 * AAC_FRAME
     warm = min(first, context)
     skip = 1 + warm // AAC_FRAME  # encoder delay plus the leading context
     stop = skip + samples // AAC_FRAME
     return seek, [
         "-af",
-        f"aresample={AAC_RATE}:async=1:first_pts=0,"
+        f"aresample={AAC_RATE}:async=1:first_pts=0,{pad}"
         f"atrim=start_sample={preroll - warm}:end_sample={preroll + samples + context},"
         f"asetpts=PTS-STARTPTS-{warm + start * AAC_RATE - first}",
         "-c:a",
@@ -611,7 +621,10 @@ def sound_chunk(
 
 
 @app.get("/play.m3u8")
-def playlist(path: str, audio: int = Query(0, ge=0)):
+def playlist(
+    path: str, audio: int = Query(0, ge=0),
+    offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+):
     validate_audio(locate(path), audio)
     seconds = duration(stamp(locate(path)))
     lines = [
@@ -624,7 +637,8 @@ def playlist(path: str, audio: int = Query(0, ge=0)):
         lines.extend(
             [
                 f"#EXTINF:{min(6, seconds - start):.3f},",
-                "/chunk.ts?" + urlencode(dict(path=path, start=start, audio=audio)),
+                "/chunk.ts?" + urlencode(dict(path=path, start=start, audio=audio))
+                + (f"&offset_ms={offset_ms}" if offset_ms else ""),
             ]
         )
     return Response(
@@ -634,10 +648,13 @@ def playlist(path: str, audio: int = Query(0, ge=0)):
 
 
 @app.get("/chunk.ts")
-def chunk(path: str, start: int = Query(ge=0, le=604800), audio: int = Query(0, ge=0)):
+def chunk(
+    path: str, start: int = Query(ge=0, le=604800), audio: int = Query(0, ge=0),
+    offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+):
     validate_audio(locate(path), audio)
     p = locate(path)
-    seek, codec = aac_window(start, 6)
+    seek, codec = aac_window(start, 6, offset_ms)
     trim = start - seek
     with encoder:
         result = run(

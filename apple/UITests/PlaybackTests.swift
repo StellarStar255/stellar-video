@@ -31,6 +31,13 @@ final class PlaybackTests: XCTestCase {
     sleep(1)
 
     XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 4))
+    let offset = app.staticTexts["syncValue"].firstMatch
+    let reset = app.buttons["syncReset"]
+    XCTAssertTrue(reset.waitForExistence(timeout: 3))
+    if reset.isEnabled { reset.tap() }
+    app.buttons["syncLater"].tap()
+    XCTAssertEqual(offset.label, "延后 10 毫秒")
+    sleep(1)
     capture("Tracks")
     let sound = app.buttons["soundChoice"]
     XCTAssertTrue(sound.exists)
@@ -41,6 +48,12 @@ final class PlaybackTests: XCTestCase {
       XCTAssertTrue(alternate.waitForExistence(timeout: 4))
       alternate.tap()
     }
+    if reset.isEnabled { reset.tap() }
+    app.buttons["syncEarlier"].tap()
+    XCTAssertEqual(offset.label, "提前 10 毫秒")
+    sleep(1)
+    reset.tap()
+    XCTAssertEqual(offset.label, "0 毫秒")
     let secondary = app.buttons["secondChoice"]
     XCTAssertTrue(secondary.exists)
     do {
@@ -68,6 +81,11 @@ final class PlaybackTests: XCTestCase {
     let time = app.staticTexts["position"].firstMatch.label
     XCTAssertGreaterThanOrEqual(Int(time.split(separator: ":").last ?? "") ?? 0, 14)
     capture("Resume")
+    app.buttons["tracks"].tap()
+    XCTAssertTrue(offset.waitForExistence(timeout: 4))
+    XCTAssertEqual(offset.label, "延后 10 毫秒")
+    reset.tap()
+    app.buttons["done"].tap()
     app.buttons["返回视频库"].tap()
   }
   func capture(_ name: String) {

@@ -119,6 +119,7 @@ struct PlaybackScreen: View {
           VStack(spacing: 12) {
             Text(model.failure).font(.callout)
             HStack {
+              if model.offset != 0 { Button("恢复同步默认值") { model.adjust(0) } }
               Button("重试") { model.load(hls: model.compatible) }
               Button(model.compatible ? "原画直放" : "兼容转码") {
                 model.choice.audio = 0
@@ -343,6 +344,44 @@ struct TrackSheet: View {
   @ObservedObject var model: PlayerModel
   @Environment(\.dismiss) var dismiss
   @State private var choosing = false
+  @State private var previewOffset: Double?
+  private var value: Int { previewOffset.map { Int($0.rounded()) } ?? model.offset }
+  private var offsetLabel: String {
+    if value == 0 { return "0 毫秒" }
+    return (value > 0 ? "延后 " : "提前 ") + String(abs(value)) + " 毫秒"
+  }
+  private var syncControls: some View {
+    Section {
+      HStack {
+        Text("音画同步")
+        Spacer()
+        Text(offsetLabel).monospacedDigit().foregroundStyle(Color.sea)
+          .accessibilityIdentifier("syncValue")
+      }
+      Slider(
+        value: Binding(get: { Double(value) }, set: { previewOffset = $0 }),
+        in: -2000...2000, step: 10,
+        onEditingChanged: { editing in
+          if !editing, let ms = previewOffset {
+            model.adjust(Int(ms.rounded()))
+            previewOffset = nil
+          }
+        }
+      ).tint(.sea).accessibilityLabel("声音偏移").accessibilityValue(offsetLabel)
+      HStack {
+        Button("提前 10") { model.adjust(model.offset - 10) }
+          .disabled(model.offset <= -2000).accessibilityIdentifier("syncEarlier")
+        Spacer()
+        Button("恢复默认") { model.adjust(0) }
+          .disabled(model.offset == 0).accessibilityIdentifier("syncReset")
+        Spacer()
+        Button("延后 10") { model.adjust(model.offset + 10) }
+          .disabled(model.offset >= 2000).accessibilityIdentifier("syncLater")
+      }.buttonStyle(.borderless).font(.subheadline)
+    } footer: {
+      Text("声音比画面快时选「延后」。本机为每部影片的每条音轨单独记忆，范围 ±2 秒。")
+    }
+  }
   var body: some View {
     NavigationStack {
       Form {
@@ -355,6 +394,7 @@ struct TrackSheet: View {
             Text("切换音轨时使用 NAS 兼容转码，最高 720p。").font(.footnote).foregroundStyle(.secondary)
           }
         }
+        if model.info?.audio.isEmpty == false { syncControls }
         Section("字幕") {
           Picker("主字幕", selection: $model.choice.main) {
             Text("关闭").tag("")
@@ -385,7 +425,7 @@ struct TrackSheet: View {
         }
     }
     #if os(macOS)
-      .frame(width: 490, height: 480).contentShape(Rectangle())
+      .frame(width: 510, height: 620).contentShape(Rectangle())
     #endif
     .fileImporter(isPresented: $choosing, allowedContentTypes: [.data]) { result in
       if let url = try? result.get() { model.importFile(url) }

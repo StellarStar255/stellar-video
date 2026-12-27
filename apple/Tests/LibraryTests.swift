@@ -32,6 +32,19 @@ final class LibraryTests: XCTestCase {
         .first?.text, "One\nTwo")
     XCTAssertTrue(Cue.parse(Data("invalid".utf8)).isEmpty)
   }
+  func testAudioOffset() throws {
+    let base = try Library.address("https://media.example.invalid")
+    let other = try Library.address("https://other.example.invalid")
+    let key = AudioSync.key(base: base, path: "Clips/Sea", track: 0)
+    XCTAssertNotEqual(key, AudioSync.key(base: other, path: "Clips/Sea", track: 0))
+    XCTAssertNotEqual(key, AudioSync.key(base: base, path: "Clips/Sky", track: 0))
+    XCTAssertNotEqual(key, AudioSync.key(base: base, path: "Clips/Sea", track: 1))
+    for ms in stride(from: -2000, through: 2000, by: 10) {
+      XCTAssertEqual(AudioSync.normalized(ms), ms)
+    }
+    XCTAssertEqual(AudioSync.normalized(-2010), -2000)
+    XCTAssertEqual(AudioSync.normalized(3000), 2000)
+  }
   func testTime() {
     XCTAssertEqual(Double.nan.clock, "--:--")
     XCTAssertEqual(3610.5.clock, "01:00:10")
