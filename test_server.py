@@ -270,6 +270,33 @@ class Playback(unittest.TestCase):
                 c.post("/choice", json={**params, **pref}).status_code, 200
             )
             self.assertEqual(c.get("/audio-info", params=params).json()["choice"], pref)
+
+            def decode(data):
+                return array(
+                    "h",
+                    subprocess.check_output(
+                        [
+                            "ffmpeg",
+                            "-v",
+                            "quiet",
+                            "-f",
+                            "mpegts",
+                            "-i",
+                            "pipe:0",
+                            "-map",
+                            "0:a:0",
+                            "-ar",
+                            "8000",
+                            "-ac",
+                            "1",
+                            "-f",
+                            "s16le",
+                            "pipe:1",
+                        ],
+                        input=data,
+                    ),
+                )
+
             # Audio-only HLS joins whole AAC packets. Measure decoded content
             # as well as clocks so encoder padding cannot accumulate unnoticed.
             for filename in ("Timing.mp4", "Timing.mkv"):
@@ -323,32 +350,6 @@ class Playback(unittest.TestCase):
                         self.assertEqual(response.status_code, 200)
                         return response.content
 
-                    def decode(data):
-                        return array(
-                            "h",
-                            subprocess.check_output(
-                                [
-                                    "ffmpeg",
-                                    "-v",
-                                    "quiet",
-                                    "-f",
-                                    "mpegts",
-                                    "-i",
-                                    "pipe:0",
-                                    "-map",
-                                    "0:a:0",
-                                    "-ar",
-                                    "8000",
-                                    "-ac",
-                                    "1",
-                                    "-f",
-                                    "s16le",
-                                    "pipe:1",
-                                ],
-                                input=data,
-                            ),
-                        )
-
                     pcm = decode(b"".join(part(t) for t in range(0, 72, 12)))
                     self.assertLessEqual(abs(len(pcm) - 72 * 8000), 180)
                     marks = []
@@ -362,6 +363,70 @@ class Playback(unittest.TestCase):
                         max(abs(i - t * 8000) for t, i in enumerate(marks) if t), 240
                     )
                     self.assertAlmostEqual(len(decode(part(72))) / 8000, 2, delta=0.05)
+
+            # Silence between the pulses above can hide a dropout. Decode a
+            # continuous tone across both kinds of HLS joins, including the
+            # fractional AAC frame boundary at 12 seconds in an MKV.
+            tone = root / "Signal.mkv"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=s=160x90:r=24000/1001:d=26",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=1000:sample_rate=48000:duration=26",
+                    "-map",
+                    "0:v",
+                    "-map",
+                    "1:a",
+                    "-map",
+                    "1:a",
+                    "-c:v",
+                    "libx264",
+                    "-g",
+                    "170",
+                    "-c:a:0",
+                    "ac3",
+                    "-c:a:1",
+                    "eac3",
+                    str(tone),
+                ],
+                check=True,
+            )
+            for route, step in (("/sound.ts", 12), ("/chunk.ts", 6)):
+                for track in (0, 1):
+                    with self.subTest(route=route, track=track):
+                        parts = []
+                        for start in range(0, 26, step):
+                            response = c.get(
+                                route,
+                                params=dict(
+                                    path="Clips/Signal.mkv", audio=track, start=start
+                                ),
+                            )
+                            self.assertEqual(response.status_code, 200)
+                            parts.append(response.content)
+                        samples = decode(b"".join(parts))
+                        self.assertAlmostEqual(len(samples) / 8000, 26, delta=0.05)
+
+                        # Compare each millisecond with steady-state energy.
+                        def energy(i):
+                            return sum(x * x for x in samples[i : i + 8])
+
+                        reference = energy(8000)
+                        self.assertGreater(reference, 0)
+                        for join in range(step, 26, step):
+                            center = join * 8000
+                            floor = min(
+                                energy(i) for i in range(center - 800, center + 800, 8)
+                            )
+                            self.assertGreater(floor, reference * 0.5, join)
 
             # A long black opening should not become the permanent cover.
             fade = root / "Sunrise.mp4"

@@ -528,6 +528,38 @@ def audio_boundary(seconds):
     return seconds * AAC_RATE // AAC_FRAME * AAC_FRAME
 
 
+def aac_window(start, length):
+    first = audio_boundary(start)
+    samples = audio_boundary(start + length) - first
+    # Seek early enough to prime both the source decoder and the AAC encoder.
+    # AAC overlaps adjacent frames. Encoding just the requested samples makes
+    # the encoder mix silence into each boundary, even with perfect timestamps.
+    # Fractional seeks get rounded in millisecond-timebase containers (MKV).
+    # Keep the seek integral and do all subsecond trimming in sample units.
+    seek = max(0, start - 1)
+    preroll = first - seek * AAC_RATE
+    context = 8 * AAC_FRAME
+    warm = min(first, context)
+    skip = 1 + warm // AAC_FRAME  # encoder delay plus the leading context
+    stop = skip + samples // AAC_FRAME
+    return seek, [
+        "-af",
+        f"aresample={AAC_RATE}:async=1:first_pts=0,"
+        f"atrim=start_sample={preroll - warm}:end_sample={preroll + samples + context},"
+        f"asetpts=PTS-STARTPTS-{warm + start * AAC_RATE - first}",
+        "-c:a",
+        "aac",
+        "-ar",
+        str(AAC_RATE),
+        "-ac",
+        "2",
+        "-b:a",
+        "160k",
+        "-bsf:a",
+        rf"noise=drop=lt(n\,{skip})+gte(n\,{stop})",
+    ]
+
+
 @lru_cache(maxsize=48)
 def sound_segment(key, audio, start, copy):
     if copy:
@@ -535,30 +567,9 @@ def sound_segment(key, audio, start, copy):
         offset = seek = str(start)
         codec = ["-ss", "0", "-t", str(SOUND_SECONDS), "-c:a", "copy"]
     else:
-        first = audio_boundary(start)
-        samples = audio_boundary(start + SOUND_SECONDS) - first
-        # Decode a short preroll so keyframe seeks retain interdependent
-        # audio packets (for example, the MP3 bit reservoir).
-        preroll = min(first, AAC_RATE // 2)
-        seek = f"{(first - preroll) / AAC_RATE:.9f}"
-        offset = f"{first / AAC_RATE:.9f}"
-        # Preserve the input timeline, trim on an exact sample boundary and
-        # discard the AAC encoder's single priming packet on every fresh start.
-        codec = [
-            "-af",
-            f"aresample={AAC_RATE}:async=1:first_pts=0,"
-            f"atrim=start_sample={preroll}:end_sample={preroll + samples},asetpts=PTS-STARTPTS",
-            "-c:a",
-            "aac",
-            "-ar",
-            str(AAC_RATE),
-            "-ac",
-            "2",
-            "-b:a",
-            "160k",
-            "-bsf:a",
-            r"noise=drop=eq(n\,0)",
-        ]
+        position, codec = aac_window(start, SOUND_SECONDS)
+        seek = str(position)
+        offset = str(start)
     with audio_workers:
         result = run(
             key[0],
@@ -626,18 +637,19 @@ def playlist(path: str, audio: int = Query(0, ge=0)):
 def chunk(path: str, start: int = Query(ge=0, le=604800), audio: int = Query(0, ge=0)):
     validate_audio(locate(path), audio)
     p = locate(path)
+    seek, codec = aac_window(start, 6)
+    trim = start - seek
     with encoder:
         result = run(
             p,
-            ["-ss", str(start)],
+            ["-ss", str(seek)],
             [
-                "-t",
-                "6",
                 "-map",
                 "0:v:0",
                 "-map",
                 f"0:a:{audio}" if audio else "0:a:0?",
                 "-vf",
+                f"trim=start={trim}:end={trim + 6},setpts=PTS-{trim}/TB,"
                 "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1",
                 "-c:v",
                 "libx264",
@@ -653,10 +665,7 @@ def chunk(path: str, start: int = Query(ge=0, le=604800), audio: int = Query(0, 
                 "4M",
                 "-bufsize",
                 "6M",
-                "-c:a",
-                "aac",
-                "-ac",
-                "2",
+                *codec,
                 "-output_ts_offset",
                 str(start),
                 "-muxdelay",

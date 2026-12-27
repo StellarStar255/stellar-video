@@ -1,5 +1,5 @@
 import Hls from "hls.js";
-import { alignedRate } from "./sync.mjs";
+import { alignedRate, needsAudioSeek } from "./sync.mjs";
 
 // The existing video stays the clock, including while its source is HLS.
 // Route its original sound through a gain node so the player's mute button
@@ -13,6 +13,7 @@ export function soundRouter(video, playlist, original, onFailure) {
     destroyed = false,
     stalled = false,
     originalSilent = false;
+  const managed = !!window.ManagedMediaSource;
   const events = new AbortController();
   const listen = (name, fn) =>
     video.addEventListener(name, fn, { signal: events.signal });
@@ -151,19 +152,16 @@ export function soundRouter(video, playlist, original, onFailure) {
     const rate = video.playbackRate;
     // Use a seek for discontinuities only. Repeated seeks on slow sources
     // can keep invalidating a pending decode before it ever starts.
-    const drift = Math.abs(diff);
-    if (drift > (video.paused ? 0.008 : 0.075 * Math.max(1, rate))) {
-      const now = performance.now();
-      if (!video.paused && now - item.lastSeek < 200 &&
-          Math.abs(video.currentTime - item.target) < 0.5 * Math.max(1, rate)) return;
+    const now = performance.now();
+    if (needsAudioSeek(item, video, diff, now, managed)) {
       item.lastSeek = now;
       item.target = video.currentTime;
       // Give the audio decoder a short head start after discontinuities.
-      const lead = video.paused || video.ended ? 0 : rate * 0.024;
+      const lead = video.paused || video.ended ? 0 : rate * (managed ? 0.08 : 0.024);
       el.currentTime = Math.min(item.target + lead, el.duration || Infinity);
       return;
     }
-    const desired = alignedRate(rate, diff, el.playbackRate);
+    const desired = alignedRate(rate, diff, el.playbackRate, managed);
     if (el.playbackRate !== desired) el.playbackRate = desired;
     if (!video.paused && !video.ended && el.paused && !item.starting) {
       item.starting = true;
