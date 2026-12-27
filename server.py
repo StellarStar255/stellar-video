@@ -653,6 +653,12 @@ def chunk(path: str, start: int = Query(ge=0, le=604800), audio: int = Query(0, 
                 "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1",
                 "-c:v",
                 "libx264",
+                # Each HLS segment starts a fresh encoder. Keep video on the
+                # TS clock instead of rounding its first PTS to a frame tick.
+                "-fps_mode:v",
+                "passthrough",
+                "-enc_time_base:v",
+                "1:90000",
                 "-threads",
                 "3",
                 "-preset",

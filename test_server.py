@@ -412,6 +412,29 @@ class Playback(unittest.TestCase):
                             )
                             self.assertEqual(response.status_code, 200)
                             parts.append(response.content)
+                        # Fractional frame rates do not land on six-second
+                        # boundaries. Preserve each frame's time on the global
+                        # audio timeline, including after a rendition switch.
+                        if route == "/chunk.ts":
+                            def frame_times(blob):
+                                output = subprocess.check_output(
+                                    [
+                                        "ffprobe", "-v", "error", "-select_streams", "v:0",
+                                        "-show_entries", "frame=best_effort_timestamp_time",
+                                        "-of", "csv=p=0", "pipe:0",
+                                    ],
+                                    input=blob,
+                                )
+                                return [
+                                    float(line.split(b",")[0])
+                                    for line in output.splitlines() if line[:1].isdigit()
+                                ]
+
+                            original = frame_times(tone.read_bytes())
+                            actual = [pts for part in parts for pts in frame_times(part)]
+                            self.assertEqual(len(original), len(actual))
+                            for expected, observed in zip(original, actual):
+                                self.assertAlmostEqual(observed, expected, delta=0.001)
                         samples = decode(b"".join(parts))
                         self.assertAlmostEqual(len(samples) / 8000, 26, delta=0.05)
 
