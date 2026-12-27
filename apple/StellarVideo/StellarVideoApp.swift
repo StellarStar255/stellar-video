@@ -117,6 +117,8 @@ struct Root: View {
         } catch LibraryError.auth {
           Vault.clear()
           self.error = "登录已过期，请重新连接。"
+        } catch let error as LibraryError {
+          self.error = error.localizedDescription
         } catch { self.error = LibraryError.inaccessible.localizedDescription }
       }
     }

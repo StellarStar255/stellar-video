@@ -47,11 +47,13 @@ struct Choice: Codable, Equatable {
 enum LibraryError: LocalizedError {
   case address, auth, inaccessible, storage
   case service(Int)
+  case insecureHTTP
   var errorDescription: String? {
     switch self {
     case .address: return "请填写完整的 http 或 https 服务器地址，例如 http://nas.local:18770"
     case .auth: return "访问码不正确或登录已过期，请重新连接。"
     case .inaccessible: return "连接失败，请检查服务器地址、网络或 Tailscale。"
+    case .insecureHTTP: return "系统已拦截此 HTTP 地址，请改用 HTTPS 或受支持的私网地址。"
     case .storage: return "钥匙串不可用，请取消记住登录后重试。"
     case .service(let status): return "服务器请求失败（\(status)）"
     }
@@ -159,7 +161,12 @@ final class Library {
       req.setValue("application/json", forHTTPHeaderField: "Content-Type")
       req.httpBody = try JSONSerialization.data(withJSONObject: body)
     }
-    let (data, response) = try await session.data(for: req)
+    let (data, response): (Data, URLResponse)
+    do {
+      (data, response) = try await session.data(for: req)
+    } catch let error as URLError where error.code == .appTransportSecurityRequiresSecureConnection {
+      throw LibraryError.insecureHTTP
+    }
     guard let http = response as? HTTPURLResponse else { throw LibraryError.inaccessible }
     if http.statusCode == 401 { throw LibraryError.auth }
     guard (200..<300).contains(http.statusCode) else { throw LibraryError.service(http.statusCode) }

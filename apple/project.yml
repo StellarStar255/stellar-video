@@ -37,6 +37,9 @@ targets:
         NSLocalNetworkUsageDescription: 连接你指定的视频服务器，读取目录、封面及播放视频。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            "100.64.0.0/10":
+              NSExceptionAllowsInsecureHTTPLoads: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     settings:
@@ -52,6 +55,9 @@ targets:
         NSLocalNetworkUsageDescription: 连接你指定的视频服务器，读取目录、封面及播放视频。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            "100.64.0.0/10":
+              NSExceptionAllowsInsecureHTTPLoads: true
     settings:
       base:
         ENABLE_APP_SANDBOX: YES
