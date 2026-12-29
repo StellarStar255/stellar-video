@@ -251,6 +251,16 @@ const app = createApp({
     const switching = ref(false);
     let switchTrack, router, syncTimer, syncKey;
     const audioOffset = ref(0);
+    const channel = ref("auto");
+    function savedChannel(n) {
+      const saved = localStorage.getItem(syncKey + n + ":channel");
+      return ["stereo", "left", "right", "mono"].includes(saved) ? saved : "auto";
+    }
+    async function changeChannel(event) {
+      const select = event.target;
+      if (switchTrack) await switchTrack(audio.value, false, true, audioOffset.value, select.value);
+      select.value = channel.value;
+    }
     function savedOffset(n) {
       const ms = Number(localStorage.getItem(syncKey + n));
       return Number.isInteger(ms) && ms % 10 === 0 && Math.abs(ms) <= 2000 ? ms : 0;
@@ -449,6 +459,7 @@ const app = createApp({
 
       syncKey = "stellar:audioOffset:" + (info?.localKey || f.path) + ":";
       audioOffset.value = savedOffset(audio.value);
+      channel.value = savedChannel(audio.value);
       compat.value = convert;
       notice.value = audioFallback
         ? "浏览器未解码音轨，已切换兼容转码 · 最高 720p"
@@ -463,8 +474,10 @@ const app = createApp({
       last = Date.now();
       const baseTrack = convert ? audio.value : 0;
       const baseOffset = convert ? audioOffset.value : 0;
-      const offsetParam = (ms) => ms ? "&offset_ms=" + ms : "";
-      const source = () => url("play.m3u8", f.path) + "&audio=" + baseTrack + offsetParam(baseOffset);
+      const baseChannel = convert ? channel.value : "auto";
+      const soundParams = (ms, output) =>
+        (ms ? "&offset_ms=" + ms : "") + (output === "auto" ? "" : "&channel=" + output);
+      const source = () => url("play.m3u8", f.path) + "&audio=" + baseTrack + soundParams(baseOffset, baseChannel);
       function attach(video, src, start = 0) {
         if (Hls.isSupported()) {
           const instance = (hls = new Hls({
@@ -530,13 +543,14 @@ const app = createApp({
       }
       const mixer = (router = soundRouter(
         v,
-        (n, ms) => url("sound.m3u8", f.path) + "&audio=" + n + offsetParam(ms),
+        (n, ms, output) => url("sound.m3u8", f.path) + "&audio=" + n + soundParams(ms, output),
         baseTrack,
         soundFailure,
         baseOffset,
         convert,
+        baseChannel,
       ));
-      switchTrack = async (n, force = false, remember = true, ms = savedOffset(n)) => {
+      switchTrack = async (n, force = false, remember = true, ms = savedOffset(n), output = savedChannel(n)) => {
         if (switching.value || id !== epoch) return;
         clearTimeout(syncTimer);
         syncTimer = null;
@@ -551,19 +565,23 @@ const app = createApp({
                 v.webkitAudioDecodedByteCount === 0 &&
                 v.webkitVideoDecodedByteCount > 0),
             ms,
+            output,
           );
           if (id !== epoch) return;
-          separate = force || n !== baseTrack || ms !== baseOffset;
+          separate = force || n !== baseTrack || ms !== baseOffset || output !== baseChannel;
+          channel.value = output;
           audioOffset.value = ms;
           const changedTrack = n !== audio.value;
           audio.value = n;
           if (remember && changedTrack) media.save();
           if (remember && !changedTrack) {
             try {
+              if (output === "auto") localStorage.removeItem(syncKey + n + ":channel");
+              else localStorage.setItem(syncKey + n + ":channel", output);
               if (ms) localStorage.setItem(syncKey + n, String(ms));
               else localStorage.removeItem(syncKey + n);
             } catch {
-              media.warning.value = "偏移已应用，当前浏览器无法记住设置。";
+              media.warning.value = "声音设置已应用，当前浏览器无法记住设置。";
             }
           }
           notice.value = convert
@@ -592,7 +610,7 @@ const app = createApp({
           // A user adjustment made while the initial resume seek was
           // buffering must win over the saved setting.
           if (id !== epoch || syncTimer != null) return;
-          if (audio.value !== baseTrack || audioOffset.value !== baseOffset)
+          if (audio.value !== baseTrack || audioOffset.value !== baseOffset || channel.value !== baseChannel)
             switchTrack(audio.value, false, false);
           else warm();
         },
@@ -794,6 +812,8 @@ const app = createApp({
       switching,
       audioOffset,
       adjustSound,
+      channel,
+      changeChannel,
       changeAudio,
       changeMode,
       play,

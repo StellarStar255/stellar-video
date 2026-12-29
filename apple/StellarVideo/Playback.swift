@@ -120,10 +120,9 @@ struct PlaybackScreen: View {
             Text(model.failure).font(.callout)
             HStack {
               if model.offset != 0 { Button("恢复同步默认值") { model.adjust(0) } }
-              Button("重试") { model.load(hls: model.compatible) }
-              Button(model.compatible ? "原画直放" : "兼容转码") {
-                model.choice.audio = 0
-                model.load(hls: !model.compatible)
+              Button("重试") { model.retry() }
+              Button(model.channel != .auto ? "自动声道" : (model.compatible ? "原画直放" : "兼容转码")) {
+                model.switchMode()
               }
             }.buttonStyle(.bordered)
           }.padding().background(Color.panel, in: RoundedRectangle(cornerRadius: 16))
@@ -267,11 +266,12 @@ struct PlaybackScreen: View {
   var bottom: some View {
     HStack(spacing: 16) {
       Button {
-        if model.compatible { model.choice.audio = 0 }
-        model.load(hls: !model.compatible)
+        model.switchMode()
         show()
       } label: {
-        Text(model.compatible ? "兼容转码" : "原画直放").font(.caption.bold()).foregroundStyle(Color.sea)
+        Text(model.channel != .auto ? "恢复自动声道" : (model.compatible ? "兼容转码" : "原画直放")).font(
+          .caption.bold()
+        ).foregroundStyle(Color.sea)
       }.accessibilityIdentifier("mode")
       Spacer()
       Menu {
@@ -391,7 +391,19 @@ struct TrackSheet: View {
             {
               ForEach(info.audio) { t in Text(t.label).tag(t.index) }
             }.accessibilityIdentifier("soundChoice")
-            Text("切换音轨时使用 NAS 兼容转码，最高 720p。").font(.footnote).foregroundStyle(.secondary)
+            if info.channelOutput == true {
+              Picker(
+                "声道输出", selection: Binding(get: { model.channel }, set: { model.setChannel($0) })
+              ) {
+                ForEach(ChannelOutput.allCases, id: \.self) { option in
+                  Text(option.label).tag(option)
+                }
+              }.accessibilityIdentifier("channelChoice")
+              Text("手动选声道或切换音轨会使用 NAS 兼容转码，最高 720p。仅左或仅右会让双耳播放同一侧。")
+                .font(.footnote).foregroundStyle(.secondary)
+            } else {
+              Text("更新 NAS 服务后可选择声道输出。").font(.footnote).foregroundStyle(.secondary)
+            }
           }
         }
         if model.info?.audio.isEmpty == false { syncControls }
@@ -410,7 +422,7 @@ struct TrackSheet: View {
           }.accessibilityIdentifier("secondChoice")
           Stepper("字号 \(model.choice.font)", value: $model.choice.font, in: 12...60, step: 2)
           Stepper(
-            String(format: "延迟 %+.1f 秒", model.choice.delay), value: $model.choice.delay,
+            String(format: "字幕延迟 %+.1f 秒", model.choice.delay), value: $model.choice.delay,
             in: -120...120, step: 0.1)
           Button("加载本地字幕") { choosing = true }
           Text("本地 SRT、VTT、ASS 文件仅用于本次播放。图片字幕暂不支持。").font(.footnote).foregroundStyle(.secondary)

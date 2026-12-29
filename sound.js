@@ -4,7 +4,7 @@ import { alignedRate, needsAudioSeek } from "./sync.mjs";
 // The existing video stays the clock, including while its source is HLS.
 // Route its original sound through a gain node so the player's mute button
 // and volume slider keep their normal meaning when a second track is active.
-export function soundRouter(video, playlist, original, onFailure, originalOffset = 0, muxed = false) {
+export function soundRouter(video, playlist, original, onFailure, originalOffset = 0, muxed = false, originalChannel = "auto") {
   let context,
     gain,
     active,
@@ -36,13 +36,13 @@ export function soundRouter(video, playlist, original, onFailure, originalOffset
     }
     if (context.state === "suspended") context.resume().catch(() => {});
   }
-  function create(n, offset = 0) {
+  function create(n, offset = 0, channel = "auto") {
     const el = document.createElement("audio");
     el.hidden = true;
     el.muted = true;
     el.preload = "auto";
     document.body.append(el);
-    const item = { el, n, offset };
+    const item = { el, n, offset, channel };
     function error() {
       if (item === active || item === requested) fail();
       else if (item === spare) {
@@ -62,9 +62,9 @@ export function soundRouter(video, playlist, original, onFailure, originalOffset
       player.on(Hls.Events.ERROR, (_, d) => {
         if (d.fatal) error();
       });
-      player.loadSource(playlist(n, offset));
+      player.loadSource(playlist(n, offset, channel));
       player.attachMedia(el);
-    } else el.src = playlist(n, offset);
+    } else el.src = playlist(n, offset, channel);
     el.addEventListener(
       "loadedmetadata",
       () => {
@@ -186,22 +186,22 @@ export function soundRouter(video, playlist, original, onFailure, originalOffset
       item.resolve();
     }
   }
-  async function select(n, force = false, offset = 0) {
+  async function select(n, force = false, offset = 0, channel = "auto") {
     if (destroyed || requested) throw Error();
-    if (!muxed && !force && !offset && video.audioTracks?.length > n) {
+    if (channel === "auto" && !muxed && !force && !offset && video.audioTracks?.length > n) {
       for (let i = 0; i < video.audioTracks.length; i++)
         video.audioTracks[i].enabled = i === n;
       if (active) swap(null);
       return;
     }
     if (force && n === original) originalSilent = true;
-    if (!force && !originalSilent && n === original && offset === originalOffset) {
+    if (!force && !originalSilent && n === original && offset === originalOffset && channel === originalChannel) {
       if (active) swap(null);
       return;
     }
-    if (active?.n === n && active.offset === offset) return;
+    if (active?.n === n && active.offset === offset && active.channel === channel) return;
     route();
-    const item = spare?.n === n && spare.offset === offset ? spare : create(n, offset);
+    const item = spare?.n === n && spare.offset === offset && spare.channel === channel ? spare : create(n, offset, channel);
     if (item === spare) spare = null;
     return new Promise((resolve, reject) => {
       requested = Object.assign(item, {

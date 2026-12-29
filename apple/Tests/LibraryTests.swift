@@ -32,6 +32,19 @@ final class LibraryTests: XCTestCase {
         .first?.text, "One\nTwo")
     XCTAssertTrue(Cue.parse(Data("invalid".utf8)).isEmpty)
   }
+  func testChannelOutput() throws {
+    let base = try Library.address("https://media.example.invalid")
+    let api = try Library(base: base, token: "synthetic")
+    let source = Entry(path: "Lake/Dawn.mp4", name: "Dawn.mp4")
+    for mode in ChannelOutput.allCases {
+      let asset = api.asset(source, compatible: true, audio: 1, offset: -30, channel: mode)
+      let items = URLComponents(url: asset.url, resolvingAgainstBaseURL: false)?.queryItems
+      XCTAssertEqual(
+        items?.first { $0.name == "channel" }?.value, mode == .auto ? nil : mode.rawValue)
+      XCTAssertEqual(items?.first { $0.name == "audio" }?.value, "1")
+      XCTAssertEqual(items?.first { $0.name == "offset_ms" }?.value, "-30")
+    }
+  }
   func testAudioOffset() throws {
     let base = try Library.address("https://media.example.invalid")
     let other = try Library.address("https://other.example.invalid")

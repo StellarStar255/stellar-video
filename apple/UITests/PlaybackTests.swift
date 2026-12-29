@@ -38,6 +38,17 @@ final class PlaybackTests: XCTestCase {
     app.buttons["syncLater"].tap()
     XCTAssertEqual(offset.label, "延后 10 毫秒")
     sleep(1)
+    let channel = app.buttons["channelChoice"]
+    XCTAssertTrue(channel.exists)
+    channel.tap()
+    let left = app.buttons["仅左声道（双耳）"].firstMatch
+    XCTAssertTrue(left.waitForExistence(timeout: 4))
+    left.tap()
+    sleep(1)
+    capture("Channels")
+    channel.tap()
+    app.buttons["自动"].firstMatch.tap()
+    sleep(1)
     capture("Tracks")
     let sound = app.buttons["soundChoice"]
     XCTAssertTrue(sound.exists)

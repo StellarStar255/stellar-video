@@ -4,6 +4,7 @@ import hmac
 import hashlib, math, os, re, sqlite3, subprocess, threading, time
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlencode
 from fastapi import Body, FastAPI, HTTPException, Response, Request, Query
 from fastapi.responses import FileResponse
@@ -372,6 +373,11 @@ def media_tracks(p):
             codec=codec,
             default="(default)" in line,
         )
+        if kind == "Audio":
+            layout = re.search(r"\b\d+ Hz,\s*([^,]+)", line)
+            if layout:
+                raw = layout[1].split("(")[0].strip()
+                item["layout"] = {"mono": "1.0", "stereo": "2.0"}.get(raw, raw)
         if kind == "Subtitle":
             item["text"] = codec in {
                 "subrip",
@@ -406,6 +412,7 @@ def audio_info(path: str):
         ).fetchone()
     return dict(
         audioOffset=True,
+        channelOutput=True,
         codecs=[a["codec"] for a in audio],
         audio=audio,
         embedded=embedded,
@@ -501,10 +508,24 @@ AAC_FRAME = 1024
 SOUND_SECONDS = 12
 
 
+Channel = Literal["auto", "stereo", "left", "right", "mono"]
+
+# First downmix surround to stereo (including center dialogue), then route
+# either side to BOTH ears or average the two without summing at full gain.
+CHANNEL_FILTER = {
+    "auto": "",
+    "stereo": "aformat=channel_layouts=stereo,",
+    "left": "aformat=channel_layouts=stereo,pan=stereo|c0=c0|c1=c0,",
+    "right": "aformat=channel_layouts=stereo,pan=stereo|c0=c1|c1=c1,",
+    "mono": "aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1,",
+}
+
+
 @app.get("/sound.m3u8")
 def sound_playlist(
     path: str, audio: int = Query(ge=0),
     offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+    channel: Channel = "auto",
 ):
     p = locate(path)
     validate_audio(p, audio)
@@ -520,7 +541,8 @@ def sound_playlist(
             [
                 f"#EXTINF:{min(SOUND_SECONDS, seconds - start):.3f},",
                 "/sound.ts?" + urlencode(dict(path=path, audio=audio, start=start))
-                + (f"&offset_ms={offset_ms}" if offset_ms else ""),
+                + (f"&offset_ms={offset_ms}" if offset_ms else "")
+                + (f"&channel={channel}" if channel != "auto" else ""),
             ]
         )
     return Response(
@@ -533,7 +555,7 @@ def audio_boundary(seconds):
     return seconds * AAC_RATE // AAC_FRAME * AAC_FRAME
 
 
-def aac_window(start, length, offset_ms=0):
+def aac_window(start, length, offset_ms=0, channel="auto"):
     first = audio_boundary(start)
     samples = audio_boundary(start + length) - first
     # Seek early enough to prime both the source decoder and the AAC encoder.
@@ -560,6 +582,7 @@ def aac_window(start, length, offset_ms=0):
         "-af",
         f"aresample={AAC_RATE}:async=1:first_pts=0,{pad}"
         f"atrim=start_sample={preroll - warm}:end_sample={preroll + samples + context},"
+        f"{CHANNEL_FILTER[channel]}"
         f"asetpts=PTS-STARTPTS-{warm + start * AAC_RATE - first}",
         "-c:a",
         "aac",
@@ -575,13 +598,13 @@ def aac_window(start, length, offset_ms=0):
 
 
 @lru_cache(maxsize=48)
-def sound_segment(key, audio, start, copy, offset_ms=0):
+def sound_segment(key, audio, start, copy, offset_ms=0, channel="auto"):
     if copy:
         # Trim the input keyframe preroll without re-encoding native AAC.
         offset = seek = str(start)
         codec = ["-ss", "0", "-t", str(SOUND_SECONDS), "-c:a", "copy"]
     else:
-        position, codec = aac_window(start, SOUND_SECONDS, offset_ms)
+        position, codec = aac_window(start, SOUND_SECONDS, offset_ms, channel)
         seek = str(position)
         offset = str(start)
     with audio_workers:
@@ -614,6 +637,7 @@ def sound_chunk(
     audio: int = Query(ge=0),
     start: int = Query(ge=0, le=604800, multiple_of=SOUND_SECONDS),
     offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+    channel: Channel = "auto",
 ):
     p = locate(path)
     streams = media_tracks(p)[0]
@@ -621,8 +645,9 @@ def sound_chunk(
         raise HTTPException(404)
     return Response(
         sound_segment(
-            stamp(p), audio, start, not offset_ms and streams[audio]["codec"] == "aac",
-            offset_ms,
+            stamp(p), audio, start,
+            channel == "auto" and not offset_ms and streams[audio]["codec"] == "aac",
+            offset_ms, channel,
         ),
         media_type="video/mp2t",
     )
@@ -632,6 +657,7 @@ def sound_chunk(
 def playlist(
     path: str, audio: int = Query(0, ge=0),
     offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+    channel: Channel = "auto",
 ):
     validate_audio(locate(path), audio)
     seconds = duration(stamp(locate(path)))
@@ -646,7 +672,8 @@ def playlist(
             [
                 f"#EXTINF:{min(6, seconds - start):.3f},",
                 "/chunk.ts?" + urlencode(dict(path=path, start=start, audio=audio))
-                + (f"&offset_ms={offset_ms}" if offset_ms else ""),
+                + (f"&offset_ms={offset_ms}" if offset_ms else "")
+                + (f"&channel={channel}" if channel != "auto" else ""),
             ]
         )
     return Response(
@@ -659,10 +686,11 @@ def playlist(
 def chunk(
     path: str, start: int = Query(ge=0, le=604800), audio: int = Query(0, ge=0),
     offset_ms: int = Query(0, ge=-2000, le=2000, multiple_of=10),
+    channel: Channel = "auto",
 ):
     validate_audio(locate(path), audio)
     p = locate(path)
-    seek, codec = aac_window(start, 6, offset_ms)
+    seek, codec = aac_window(start, 6, offset_ms, channel)
     trim = start - seek
     with encoder:
         result = run(

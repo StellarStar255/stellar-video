@@ -16,17 +16,36 @@ struct Entry: Codable, Hashable, Identifiable {
   var progress: Double { min(1, (pos ?? 0) / max(duration ?? 0, 1)) }
 }
 
+enum ChannelOutput: String, CaseIterable {
+  case auto, stereo, left, right, mono
+  var label: String {
+    switch self {
+    case .auto: return "自动"
+    case .stereo: return "双声道立体声"
+    case .left: return "仅左声道（双耳）"
+    case .right: return "仅右声道（双耳）"
+    case .mono: return "单声道混合"
+    }
+  }
+}
+
 struct MediaInfo: Decodable {
   struct Track: Decodable, Identifiable {
     var index: Int
     var lang, codec: String
     var text: Bool?
+    var layout: String?
+    var layoutLabel: String {
+      guard let layout else { return "" }
+      return " · "
+        + (["1.0": "单声道", "2.0": "2.0 立体声", "5.1": "5.1 环绕声", "7.1": "7.1 环绕声"][layout] ?? layout)
+    }
     var id: Int { index }
     var label: String {
       let language =
         lang == "und"
         ? "未标明" : Locale(identifier: "zh_CN").localizedString(forLanguageCode: lang) ?? lang
-      return "\(index + 1) · \(language) · \(codec.uppercased())"
+      return "\(index + 1) · \(language) · \(codec.uppercased())" + layoutLabel
     }
   }
   struct Shared: Decodable { let id, name: String }
@@ -36,6 +55,7 @@ struct MediaInfo: Decodable {
   var choice: Choice?
   var localKey: String?
   var audioOffset: Bool?
+  var channelOutput: Bool?
 }
 
 struct Choice: Codable, Equatable {
@@ -203,9 +223,12 @@ final class Library {
     try JSONDecoder().decode(MediaInfo.self, from: await get("audio-info", ["path": path]))
   }
 
-  func asset(_ entry: Entry, compatible: Bool, audio: Int, offset: Int = 0) -> AVURLAsset {
+  func asset(
+    _ entry: Entry, compatible: Bool, audio: Int, offset: Int = 0, channel: ChannelOutput = .auto
+  ) -> AVURLAsset {
     var values = ["path": entry.path]
     if compatible { values["audio"] = String(audio) }
+    if compatible && channel != .auto { values["channel"] = channel.rawValue }
     if compatible && offset != 0 { values["offset_ms"] = String(offset) }
     return AVURLAsset(
       url: url(compatible ? "play.m3u8" : "stream", values),

@@ -271,6 +271,108 @@ class Playback(unittest.TestCase):
             )
             self.assertEqual(c.get("/audio-info", params=params).json()["choice"], pref)
 
+            # Left and right carry different tones. Verify decoded channels,
+            # including switching back to unmodified AAC with a warm cache.
+            import math
+
+            split = root / "Duet.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-i",
+                    str(video),
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "aevalsrc=0.25*sin(2*PI*400*t)|0.25*sin(2*PI*800*t):d=3:s=48000",
+                    "-map",
+                    "0:v",
+                    "-map",
+                    "1:a",
+                    "-t",
+                    "3",
+                    "-c:v",
+                    "copy",
+                    "-c:a",
+                    "aac",
+                    str(split),
+                ],
+                check=True,
+            )
+            duet = dict(path="Clips/Duet.mp4", audio=0)
+            self.assertEqual(info["audio"][0]["layout"], "1.0")
+            self.assertEqual(
+                c.get("/audio-info", params=duet).json()["audio"][0]["layout"], "2.0"
+            )
+
+            def strengths(samples):
+                def energy(hz):
+                    return abs(
+                        sum(
+                            v * math.sin(2 * math.pi * i * hz / 8000)
+                            for i, v in enumerate(samples)
+                        )
+                    ) + abs(
+                        sum(
+                            v * math.cos(2 * math.pi * i * hz / 8000)
+                            for i, v in enumerate(samples)
+                        )
+                    )
+
+                return tuple(energy(hz) > 500000 for hz in (400, 800))
+
+            left, right, both = (True, False), (False, True), (True, True)
+            for endpoint in ("/sound.m3u8", "/play.m3u8"):
+                for mode, expected in [
+                    ("left", (left, left)),
+                    ("right", (right, right)),
+                    ("mono", (both, both)),
+                    ("stereo", (left, right)),
+                    ("auto", (left, right)),
+                ]:
+                    with self.subTest(endpoint=endpoint, mode=mode):
+                        options = dict(
+                            duet, channel=mode, offset_ms=180 if mode == "mono" else 0
+                        )
+                        manifest = c.get(endpoint, params=options).text
+                        uri = next(
+                            x for x in manifest.splitlines() if x.startswith("/")
+                        )
+                        blob = c.get(uri).content
+                        samples = array(
+                            "h",
+                            subprocess.check_output(
+                                [
+                                    "ffmpeg",
+                                    "-v",
+                                    "error",
+                                    "-i",
+                                    "pipe:0",
+                                    "-map",
+                                    "0:a:0",
+                                    "-ar",
+                                    "8000",
+                                    "-f",
+                                    "s16le",
+                                    "pipe:1",
+                                ],
+                                input=blob,
+                            ),
+                        )
+                        self.assertEqual(
+                            tuple(
+                                strengths(samples[16000 + i : 24000 : 2])
+                                for i in range(2)
+                            ),
+                            expected,
+                        )
+                self.assertEqual(
+                    c.get(endpoint, params=dict(duet, channel="unknown")).status_code,
+                    422,
+                )
+
             def decode(data):
                 return array(
                     "h",

@@ -16,6 +16,29 @@ import SwiftUI
   @Published var compatible = false
   @Published var choice = Choice()
   @Published private(set) var offset = 0
+  @Published private(set) var channel: ChannelOutput = .auto
+  private var preferredHLS = false
+  private var channelKey: String { offsetKey + ".channel" }
+
+  func setChannel(_ output: ChannelOutput) {
+    guard !stopped, info?.channelOutput == true, output != channel else { return }
+    if output == .auto {
+      UserDefaults.standard.removeObject(forKey: channelKey)
+    } else {
+      UserDefaults.standard.set(output.rawValue, forKey: channelKey)
+    }
+    load(hls: preferredHLS)
+  }
+
+  func switchMode() {
+    if channel != .auto {
+      setChannel(.auto)
+      return
+    }
+    if compatible { choice.audio = 0 }
+    load(hls: !compatible)
+  }
+
   private var appliedOffset = 0
   private var adjustment: Task<Void, Never>?
   private var preparation: Task<Void, Never>?
@@ -36,7 +59,7 @@ import SwiftUI
     adjustment = Task { [weak self] in
       do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
       guard let self, !self.stopped else { return }
-      self.load(hls: self.compatible)
+      self.load(hls: self.preferredHLS)
     }
   }
   @Published var info: MediaInfo?
@@ -100,7 +123,9 @@ import SwiftUI
     }
   }
 
-  func load(hls: Bool) {
+  func retry() { load(hls: preferredHLS) }
+
+  private func load(hls requested: Bool) {
     guard !stopped else { return }
     adjustment?.cancel()
     preparation?.cancel()
@@ -112,6 +137,12 @@ import SwiftUI
     loading = true
     finished = false
     failure = ""
+    preferredHLS = requested
+    channel =
+      info?.channelOutput == true
+      ? ChannelOutput(rawValue: UserDefaults.standard.string(forKey: channelKey) ?? "") ?? .auto
+      : .auto
+    let hls = requested || channel != .auto
     compatible = hls
     startTime = Date()
     player.pause()
@@ -123,7 +154,8 @@ import SwiftUI
       failure = "服务器尚未支持音画同步，请更新服务或将声音恢复为 0 毫秒。"
       return
     }
-    let asset = library.asset(entry, compatible: hls, audio: choice.audio, offset: offset)
+    let asset = library.asset(
+      entry, compatible: hls, audio: choice.audio, offset: offset, channel: channel)
     if !hls && offset != 0 {
       let id = revision
       let track = choice.audio
@@ -284,7 +316,7 @@ import SwiftUI
   func audio(_ index: Int) {
     guard index != choice.audio else { return }
     choice.audio = index
-    load(hls: index != 0 || compatible)
+    load(hls: index != 0 || preferredHLS)
   }
 
   private func enqueue(_ route: String, _ body: [String: Any]) {

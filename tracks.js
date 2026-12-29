@@ -120,7 +120,8 @@ export function useTracks(api, url, notice) {
         " · " +
         language(a.lang) +
         " · " +
-        a.codec.toUpperCase(),
+        a.codec.toUpperCase() +
+        (a.layout ? " · " + ({"1.0":"单声道", "2.0":"2.0 立体声", "5.1":"5.1 环绕声", "7.1":"7.1 环绕声"}[a.layout] || a.layout) : ""),
     }));
     audio.value = sounds.value[saved?.audio]?.index ?? 0;
     subs.value = [
